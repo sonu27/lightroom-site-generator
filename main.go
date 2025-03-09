@@ -1139,8 +1139,14 @@ footer p {
 
 .lightbox-content {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
     max-width: 90%;
-    max-height: 80%;
+    max-height: 80vh;
 }
 
 .lightbox-img {
@@ -1149,6 +1155,8 @@ footer p {
     object-fit: contain;
     border-radius: 4px;
     box-shadow: 0 5px 30px rgba(0, 0, 0, 0.5);
+    display: block;
+    margin: 0 auto;
 }
 
 .lightbox-caption {
