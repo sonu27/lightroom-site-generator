@@ -424,27 +424,7 @@ func (c *APIClient) GenerateStaticSite() error {
 			continue
 		}
 
-		albumData := AlbumData{
-			ID:     album.ID,
-			Name:   album.Payload.Name,
-			Photos: []Photo{},
-		}
-
-		// Download cover image if available
-		coverLink, hasCover := album.Links["/rels/rendition_type/1280"]
-		if album.Payload.Cover != nil && hasCover {
-			coverURL := fmt.Sprintf("%s%s", albumsResponse.Base, coverLink.Href)
-			coverPath := filepath.Join(imagesDir, fmt.Sprintf("cover_%s.jpg", album.ID))
-
-			log.Printf("Downloading cover image for album %s", album.ID)
-			if err := c.DownloadImage(coverURL, coverPath); err != nil {
-				log.Printf("Failed to download cover image: %v", err)
-			} else {
-				albumData.CoverImageURL = fmt.Sprintf("images/cover_%s.jpg", album.ID)
-			}
-		}
-
-		// Get album assets
+		// Get album assets first to check if it has photos
 		assetsResponse, err := c.GetAssets(catalogID, album.ID)
 		if err != nil {
 			log.Printf("Error getting assets: %v", err)
@@ -452,7 +432,20 @@ func (c *APIClient) GenerateStaticSite() error {
 		}
 		log.Printf("Found %d assets in album %s", len(assetsResponse.Resources), album.ID)
 
-		// Process each asset
+		// Skip albums with no images
+		if len(assetsResponse.Resources) == 0 {
+			log.Printf("Skipping album %s because it has no images", album.ID)
+			continue
+		}
+
+		albumData := AlbumData{
+			ID:     album.ID,
+			Name:   album.Payload.Name,
+			Photos: []Photo{},
+		}
+
+		// Process all assets
+		var firstImageURL string
 		for i, albumAsset := range assetsResponse.Resources {
 			asset := albumAsset.Asset
 
@@ -534,6 +527,11 @@ func (c *APIClient) GenerateStaticSite() error {
 
 			photo.ImageURL = fmt.Sprintf("images/%s/%s.jpg", album.ID, asset.ID)
 
+			// Store the first valid image URL for potential cover usage
+			if i == 0 {
+				firstImageURL = photo.ImageURL
+			}
+
 			// Download thumbnail
 			thumbLink, hasThumb := asset.Links["/rels/rendition_type/thumbnail2x"]
 			if hasThumb {
@@ -553,7 +551,29 @@ func (c *APIClient) GenerateStaticSite() error {
 			albumData.Photos = append(albumData.Photos, photo)
 		}
 
-		siteData.Albums = append(siteData.Albums, albumData)
+		// If we have images, now handle the cover image
+		if len(albumData.Photos) > 0 {
+			// Download cover image if available
+			coverLink, hasCover := album.Links["/rels/rendition_type/1280"]
+			if album.Payload.Cover != nil && hasCover {
+				coverURL := fmt.Sprintf("%s%s", albumsResponse.Base, coverLink.Href)
+				coverPath := filepath.Join(imagesDir, fmt.Sprintf("cover_%s.jpg", album.ID))
+
+				log.Printf("Downloading cover image for album %s", album.ID)
+				if err := c.DownloadImage(coverURL, coverPath); err != nil {
+					log.Printf("Failed to download cover image, using first image instead: %v", err)
+					albumData.CoverImageURL = firstImageURL
+				} else {
+					albumData.CoverImageURL = fmt.Sprintf("images/cover_%s.jpg", album.ID)
+				}
+			} else {
+				// No cover image, use the first image
+				log.Printf("No cover image for album %s, using first image instead", album.ID)
+				albumData.CoverImageURL = firstImageURL
+			}
+
+			siteData.Albums = append(siteData.Albums, albumData)
+		}
 	}
 
 	// Generate HTML, CSS, and JavaScript files
