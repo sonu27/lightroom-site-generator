@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"text/template"
 	"time"
@@ -240,12 +239,12 @@ type TIFF struct {
 
 // EXIF represents the EXIF metadata of an asset
 type EXIF struct {
-	FNumber               interface{} `json:"FNumber"`
-	ExposureTime          interface{} `json:"ExposureTime"`
-	FocalLength           interface{} `json:"FocalLength"`
-	ISOSpeedRatings       int         `json:"ISOSpeedRatings"`
-	DateTimeOriginal      string      `json:"DateTimeOriginal"`
-	FocalLengthIn35mmFilm int         `json:"FocalLengthIn35mmFilm"`
+	FNumber               [2]int `json:"FNumber"`
+	ExposureTime          [2]int `json:"ExposureTime"`
+	FocalLength           [2]int `json:"FocalLength"`
+	ISOSpeedRatings       int    `json:"ISOSpeedRatings"`
+	DateTimeOriginal      string `json:"DateTimeOriginal"`
+	FocalLengthIn35mmFilm int    `json:"FocalLengthIn35mmFilm"`
 }
 
 // AuxData represents auxiliary data
@@ -296,7 +295,6 @@ type Photo struct {
 	Aperture     string
 	ShutterSpeed string
 	FocalLength  string
-	Photographer string
 	Copyright    string
 }
 
@@ -368,20 +366,25 @@ func (c *APIClient) GetAssets(catalogID, albumID string) (AssetsResponse, error)
 }
 
 // FormatExifValue formats EXIF values from arrays to readable strings
-func FormatExifValue(value interface{}) (string, error) {
-	arr, ok := value.([]interface{})
-	if !ok || len(arr) != 2 {
-		return "", errors.New("invalid EXIF value format")
-	}
+func FormatExifValue(value [2]int) (string, error) {
+	num := value[0]
+	denom := value[1]
 
-	num, numOk := arr[0].(float64)
-	denom, denomOk := arr[1].(float64)
-
-	if !numOk || !denomOk || denom == 0 {
+	if denom == 0 {
 		return "", errors.New("invalid EXIF value numbers")
 	}
 
-	return fmt.Sprintf("%.2f", num/denom), nil
+	// Convert to float for proper division
+	result := float64(num) / float64(denom)
+
+	// Format with 2 decimal places
+	formatted := fmt.Sprintf("%.2f", result)
+
+	// Trim trailing zeros and decimal point if needed
+	formatted = strings.TrimRight(formatted, "0")
+	formatted = strings.TrimRight(formatted, ".")
+
+	return formatted, nil
 }
 
 // GenerateStaticSite generates the static website from the Lightroom API data
@@ -474,33 +477,31 @@ func (c *APIClient) GenerateStaticSite() error {
 			// Format EXIF data for display
 			var aperture, shutterSpeed, focalLength string
 
-			if asset.Payload.XMP.EXIF.FNumber != nil {
+			if asset.Payload.XMP.EXIF.FNumber != [2]int{} {
 				if formatted, err := FormatExifValue(asset.Payload.XMP.EXIF.FNumber); err == nil {
 					aperture = fmt.Sprintf("f/%s", formatted)
+				} else {
+					panic(err)
 				}
 			}
 
-			if asset.Payload.XMP.EXIF.ExposureTime != nil {
-				if formatted, err := FormatExifValue(asset.Payload.XMP.EXIF.ExposureTime); err == nil {
-					val, _ := strconv.ParseFloat(formatted, 64)
-					if val < 1 {
-						shutterSpeed = fmt.Sprintf("1/%d s", int(1/val))
-					} else {
-						shutterSpeed = fmt.Sprintf("%.1f s", val)
-					}
-				}
+			if asset.Payload.XMP.EXIF.ExposureTime != [2]int{} {
+				num := asset.Payload.XMP.EXIF.ExposureTime[0]
+				denom := asset.Payload.XMP.EXIF.ExposureTime[1]
+				shutterSpeed = fmt.Sprintf("%d/%d s", num, denom)
 			}
 
-			if asset.Payload.XMP.EXIF.FocalLength != nil {
+			if asset.Payload.XMP.EXIF.FocalLength != [2]int{} {
 				if formatted, err := FormatExifValue(asset.Payload.XMP.EXIF.FocalLength); err == nil {
 					focalLength = fmt.Sprintf("%s mm", formatted)
+				} else {
+					panic(err)
 				}
 			}
 
-			// Get photographer info
-			var photographer string
-			if len(asset.Payload.XMP.DC.Creator) > 0 {
-				photographer = asset.Payload.XMP.DC.Creator[0]
+			camera := fmt.Sprintf("%s %s", asset.Payload.XMP.TIFF.Make, asset.Payload.XMP.TIFF.Model)
+			if strings.HasPrefix(asset.Payload.XMP.TIFF.Model, asset.Payload.XMP.TIFF.Make) {
+				camera = asset.Payload.XMP.TIFF.Model
 			}
 
 			// Create photo data
@@ -509,13 +510,12 @@ func (c *APIClient) GenerateStaticSite() error {
 				Title:        asset.Payload.XMP.DC.Title,
 				CaptureDate:  asset.Payload.CaptureDate,
 				Location:     asset.Payload.Location,
-				Camera:       fmt.Sprintf("%s %s", asset.Payload.XMP.TIFF.Make, asset.Payload.XMP.TIFF.Model),
+				Camera:       camera,
 				Lens:         asset.Payload.XMP.Aux.Lens,
 				ISO:          asset.Payload.XMP.EXIF.ISOSpeedRatings,
 				Aperture:     aperture,
 				ShutterSpeed: shutterSpeed,
 				FocalLength:  focalLength,
-				Photographer: photographer,
 				Copyright:    asset.Payload.XMP.DC.Rights,
 			}
 
@@ -755,11 +755,6 @@ func generateHTML(outputDir string, siteData SiteData) error {
                         {{ if $photo.ISO }}<span>ISO {{ $photo.ISO }}</span>{{ end }}
                         {{ if $photo.FocalLength }}<span>{{ $photo.FocalLength }}</span>{{ end }}
                     </div>
-                    {{ if $photo.Photographer }}
-                    <div class="photographer">
-                        <strong>Photographer:</strong> {{ $photo.Photographer }}
-                    </div>
-                    {{ end }}
                 </div>
             </div>
             {{ end }}
@@ -810,7 +805,6 @@ func generateHTML(outputDir string, siteData SiteData) error {
             aperture: "{{ $photo.Aperture }}",
             shutterSpeed: "{{ $photo.ShutterSpeed }}",
             focalLength: "{{ $photo.FocalLength }}",
-            photographer: "{{ $photo.Photographer }}",
             copyright: "{{ $photo.Copyright }}"
         }{{ if lt $index (subtract (len $.Photos) 1) }},{{ end }}
         {{ end }}
@@ -1084,16 +1078,6 @@ main {
     background-color: #f0f0f0;
     padding: 0.3rem 0.6rem;
     border-radius: 50px;
-}
-
-.photographer {
-    margin-top: 1rem;
-    font-size: 0.9rem;
-    color: #555;
-}
-
-.photographer strong {
-    font-weight: 600;
 }
 
 footer {
