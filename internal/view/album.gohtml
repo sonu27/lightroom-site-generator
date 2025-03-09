@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ .Name }} - {{ $.SiteTitle }}</title>
+    <link rel="stylesheet" href="static/main.css">
+    <link rel="stylesheet" href="static/lightbox.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>{{ $.SiteTitle }}</h1>
+            <nav>
+                <ul>
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="index.html#albums">Albums</a></li>
+                    <li><a href="index.html#about">About</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="hero" style="background-image: url('{{ .CoverImageURL }}');">
+        <div class="hero-content">
+            <h2>{{ .Name }}</h2>
+            <p>{{ len .Photos }} photographs</p>
+        </div>
+    </div>
+
+    <main class="container">
+        <div class="photo-grid">
+            {{ range $index, $photo := .Photos }}
+            <div class="photo-card" data-index="{{ $index }}">
+                <div class="photo-card-image">
+                    <img src="{{ $photo.ThumbnailURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" loading="lazy" class="gallery-img">
+                </div>
+                <div class="photo-info">
+                    {{ if $photo.Title }}
+                    <h3>{{ $photo.Title }}</h3>
+                    {{ end }}
+                    {{ if $photo.CaptureDate }}
+                    <div class="date">
+                        {{ $photo.CaptureDate }}
+                    </div>
+                    {{ end }}
+                    {{ if $photo.Location }}
+                    <div class="location">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a6 6 0 0 0-6 6c0 4 6 10 6 10s6-6 6-10a6 6 0 0 0-6-6z"></path>
+                            <circle cx="12" cy="8" r="2"></circle>
+                        </svg>
+                        {{ if $photo.Location.City }}{{ $photo.Location.City }}, {{ end }}
+                        {{ if $photo.Location.Country }}{{ $photo.Location.Country }}{{ end }}
+                    </div>
+                    {{ end }}
+                    <div class="exif-data">
+                        {{ if $photo.Camera }}<span>{{ $photo.Camera }}</span>{{ end }}
+                        {{ if $photo.Aperture }}<span>{{ $photo.Aperture }}</span>{{ end }}
+                        {{ if $photo.ShutterSpeed }}<span>{{ $photo.ShutterSpeed }}</span>{{ end }}
+                        {{ if $photo.ISO }}<span>ISO {{ $photo.ISO }}</span>{{ end }}
+                        {{ if $photo.FocalLength }}<span>{{ $photo.FocalLength }}</span>{{ end }}
+                    </div>
+                </div>
+            </div>
+            {{ end }}
+        </div>
+    </main>
+
+    <div class="lightbox">
+        <button class="lightbox-close">&times;</button>
+        <div class="lightbox-content">
+            <div class="lightbox-image-container">
+                <img src="" alt="" class="lightbox-img">
+            </div>
+            <div class="lightbox-details">
+                <div class="lightbox-caption"></div>
+                <div class="lightbox-date"></div>
+                <div class="lightbox-location"></div>
+                <div class="lightbox-metadata"></div>
+                <div class="lightbox-copyright"></div>
+            </div>
+        </div>
+        <button class="lightbox-prev">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+        </button>
+        <button class="lightbox-next">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+        </button>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; {{ $.SiteTitle }} - All rights reserved. Created with Lightroom API Static Site Generator.</p>
+        </div>
+    </footer>
+
+    <script>
+    // Photo gallery data
+    const galleryData = [
+        {{ range $index, $photo := .Photos -}}
+        {
+            id: "{{ $photo.ID }}",
+            title: "{{ $photo.Title }}",
+            imageUrl: "{{ $photo.ImageURL }}",
+            captureDate: "{{ $photo.CaptureDate }}",
+            location: {{ if $photo.Location }}{ 
+                city: "{{ $photo.Location.City }}", 
+                country: "{{ $photo.Location.Country }}"
+            }{{ else }}null{{ end }},
+            camera: "{{ $photo.Camera }}",
+            lens: "{{ $photo.Lens }}",
+            iso: {{ $photo.ISO }},
+            aperture: "{{ $photo.Aperture }}",
+            shutterSpeed: "{{ $photo.ShutterSpeed }}",
+            focalLength: "{{ $photo.FocalLength }}",
+            copyright: "{{ $photo.Copyright }}"
+        },
+        {{- end }}
+    ];
+    </script>
+    <script src="static/main.js"></script>
+</body>
+</html>

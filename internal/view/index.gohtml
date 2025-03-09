@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ .Title }} - Photography Portfolio</title>
+    <link rel="stylesheet" href="static/main.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>{{ .Title }}</h1>
+            <nav>
+                <ul>
+                    <li><a href="index.html" class="active">Home</a></li>
+                    <li><a href="#albums">Albums</a></li>
+                    <li><a href="#about">About</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="hero" style="background-image: url('{{ if gt (len .Albums) 0 }}{{ with (index .Albums 0) }}{{ if .CoverImageURL }}{{ .CoverImageURL }}{{ end }}{{ end }}{{ end }}');">
+        <div class="hero-content">
+            <h2>Photography Portfolio</h2>
+            <p>A collection of moments captured through the lens</p>
+        </div>
+    </div>
+
+    <main class="container">
+        <section id="albums">
+            <h2 class="section-title">Albums</h2>
+            <div class="albums-grid">
+                {{ range .Albums }}
+                <div class="album-card">
+                    <a href="album_{{ .ID }}.html">
+                        <div class="album-card-image">
+                            {{ if .CoverImageURL }}
+                            <img src="{{ .CoverImageURL }}" alt="{{ .Name }}">
+                            {{ else }}
+                            <div class="placeholder-image">{{ .Name }}</div>
+                            {{ end }}
+                        </div>
+                        <div class="album-card-content">
+                            <h3>{{ .Name }}</h3>
+                            <p>{{ len .Photos }} photos</p>
+                        </div>
+                    </a>
+                </div>
+                {{ end }}
+            </div>
+        </section>
+
+        <section id="about" style="margin-top: 4rem; text-align: center; max-width: 800px; margin-left: auto; margin-right: auto;">
+            <h2 class="section-title">About</h2>
+            <p style="margin-bottom: 2rem;">
+                This portfolio showcases a collection of photographs captured across various locations and moments. 
+                Each image tells a story and represents a unique perspective of the world around us.
+            </p>
+            <p>
+                Browse through the albums to explore different themes and subjects, from landscapes and architecture 
+                to portraits and more.
+            </p>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; {{ .Title }} - All rights reserved. Created with Lightroom API Static Site Generator.</p>
+        </div>
+    </footer>
+
+    <script src="static/main.js"></script>
+</body>
+</html>
