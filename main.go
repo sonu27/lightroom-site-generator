@@ -22,12 +22,13 @@ const (
 
 // Config holds application configuration
 type Config struct {
-	APIKey      string
-	BearerToken string
-	OutputDir   string
-	CatalogID   string
-	SiteTitle   string
-	DownloadAll bool
+	APIKey          string
+	BearerToken     string
+	OutputDir       string
+	CatalogID       string
+	SiteTitle       string
+	DownloadAll     bool
+	ForceRedownload bool
 }
 
 // APIClient handles API requests to Lightroom
@@ -81,10 +82,19 @@ func (c *APIClient) Get(url string) ([]byte, error) {
 }
 
 // DownloadImage downloads an image from the given URL and saves it to the specified path
-func (c *APIClient) DownloadImage(url, destPath string) error {
+// Returns true if a new download was performed, false if skipped (file already exists)
+func (c *APIClient) DownloadImage(url, destPath string) (bool, error) {
+	// Check if file already exists and we're not forcing redownload
+	if !c.config.ForceRedownload {
+		if _, err := os.Stat(destPath); err == nil {
+			// File exists, skip download
+			return false, nil
+		}
+	}
+
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
-		return fmt.Errorf("creating download request: %w", err)
+		return false, fmt.Errorf("creating download request: %w", err)
 	}
 
 	// Add required headers
@@ -93,34 +103,34 @@ func (c *APIClient) DownloadImage(url, destPath string) error {
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("executing download request: %w", err)
+		return false, fmt.Errorf("executing download request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("image download failed with status code: %d", resp.StatusCode)
+		return false, fmt.Errorf("image download failed with status code: %d", resp.StatusCode)
 	}
 
 	// Create the directory if it doesn't exist
 	dir := filepath.Dir(destPath)
 	if err := os.MkdirAll(dir, 0755); err != nil {
-		return fmt.Errorf("creating directory: %w", err)
+		return false, fmt.Errorf("creating directory: %w", err)
 	}
 
 	// Create the file
 	out, err := os.Create(destPath)
 	if err != nil {
-		return fmt.Errorf("creating file: %w", err)
+		return false, fmt.Errorf("creating file: %w", err)
 	}
 	defer out.Close()
 
 	// Write the image data to the file
 	_, err = io.Copy(out, resp.Body)
 	if err != nil {
-		return fmt.Errorf("writing image data: %w", err)
+		return false, fmt.Errorf("writing image data: %w", err)
 	}
 
-	return nil
+	return true, nil
 }
 
 // Catalog represents a Lightroom catalog
@@ -519,10 +529,17 @@ func (c *APIClient) GenerateStaticSite() error {
 			imageURL := fmt.Sprintf("%s%s", assetsResponse.Base, renderLink.Href)
 			imagePath := filepath.Join(albumDir, fmt.Sprintf("%s.jpg", asset.ID))
 
-			log.Printf("Downloading image %d/%d for album %s", i+1, len(assetsResponse.Resources), album.ID)
-			if err := c.DownloadImage(imageURL, imagePath); err != nil {
+			log.Printf("Processing image %d/%d for album %s", i+1, len(assetsResponse.Resources), album.ID)
+			downloaded, err := c.DownloadImage(imageURL, imagePath)
+			if err != nil {
 				log.Printf("Failed to download image: %v", err)
 				continue
+			}
+
+			if downloaded {
+				log.Printf("Downloaded new image: %s", imagePath)
+			} else {
+				log.Printf("Using existing image: %s", imagePath)
 			}
 
 			photo.ImageURL = fmt.Sprintf("images/%s/%s.jpg", album.ID, asset.ID)
@@ -538,10 +555,16 @@ func (c *APIClient) GenerateStaticSite() error {
 				thumbURL := fmt.Sprintf("%s%s", assetsResponse.Base, thumbLink.Href)
 				thumbPath := filepath.Join(albumDir, fmt.Sprintf("thumb_%s.jpg", asset.ID))
 
-				if err := c.DownloadImage(thumbURL, thumbPath); err != nil {
+				downloaded, err := c.DownloadImage(thumbURL, thumbPath)
+				if err != nil {
 					log.Printf("Failed to download thumbnail: %v", err)
 					photo.ThumbnailURL = photo.ImageURL
 				} else {
+					if downloaded {
+						log.Printf("Downloaded new thumbnail: %s", thumbPath)
+					} else {
+						log.Printf("Using existing thumbnail: %s", thumbPath)
+					}
 					photo.ThumbnailURL = fmt.Sprintf("images/%s/thumb_%s.jpg", album.ID, asset.ID)
 				}
 			} else {
@@ -560,7 +583,7 @@ func (c *APIClient) GenerateStaticSite() error {
 				coverPath := filepath.Join(imagesDir, fmt.Sprintf("cover_%s.jpg", album.ID))
 
 				log.Printf("Downloading cover image for album %s", album.ID)
-				if err := c.DownloadImage(coverURL, coverPath); err != nil {
+				if _, err := c.DownloadImage(coverURL, coverPath); err != nil {
 					log.Printf("Failed to download cover image, using first image instead: %v", err)
 					albumData.CoverImageURL = firstImageURL
 				} else {
@@ -1474,6 +1497,7 @@ func main() {
 	catalogID := flag.String("catalog-id", "", "Lightroom catalog ID (optional)")
 	siteTitle := flag.String("title", "Photography Portfolio", "Title of the website")
 	downloadAll := flag.Bool("download-all", false, "Download all images (by default, only the first 20 per album are downloaded)")
+	forceRedownload := flag.Bool("force-redownload", false, "Force redownload all images even if they already exist")
 
 	flag.Parse()
 
@@ -1487,12 +1511,13 @@ func main() {
 
 	// Create config
 	config := Config{
-		APIKey:      *apiKey,
-		BearerToken: *bearerToken,
-		OutputDir:   *outputDir,
-		CatalogID:   *catalogID,
-		SiteTitle:   *siteTitle,
-		DownloadAll: *downloadAll,
+		APIKey:          *apiKey,
+		BearerToken:     *bearerToken,
+		OutputDir:       *outputDir,
+		CatalogID:       *catalogID,
+		SiteTitle:       *siteTitle,
+		DownloadAll:     *downloadAll,
+		ForceRedownload: *forceRedownload,
 	}
 
 	// Create API client
