@@ -785,9 +785,16 @@ func generateHTML(outputDir string, siteData SiteData) error {
     <div class="lightbox">
         <button class="lightbox-close">&times;</button>
         <div class="lightbox-content">
-            <img src="" alt="" class="lightbox-img">
-            <div class="lightbox-caption"></div>
-            <div class="lightbox-metadata"></div>
+            <div class="lightbox-image-container">
+                <img src="" alt="" class="lightbox-img">
+            </div>
+            <div class="lightbox-details">
+                <div class="lightbox-caption"></div>
+                <div class="lightbox-date"></div>
+                <div class="lightbox-location"></div>
+                <div class="lightbox-metadata"></div>
+                <div class="lightbox-copyright"></div>
+            </div>
         </div>
         <button class="lightbox-prev">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1168,13 +1175,21 @@ footer p {
 .lightbox-content {
     position: relative;
     display: flex;
-    flex-direction: column;
-    align-items: center;
+    flex-direction: row;
+    align-items: flex-start;
     justify-content: center;
     width: 100%;
-    height: 100%;
-    max-width: 90%;
-    max-height: 80vh;
+    max-width: 1400px;
+    max-height: 85vh;
+    gap: 30px;
+}
+
+.lightbox-image-container {
+    flex: 1;
+    max-width: 70%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 .lightbox-img {
@@ -1184,43 +1199,68 @@ footer p {
     border-radius: 4px;
     box-shadow: 0 5px 30px rgba(0, 0, 0, 0.5);
     display: block;
-    margin: 0 auto;
+}
+
+.lightbox-details {
+    flex: 0 0 25%;
+    max-width: 350px;
+    color: white;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    overflow-y: auto;
+    max-height: 80vh;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
 }
 
 .lightbox-caption {
-    color: white;
-    text-align: center;
-    padding: 1rem 0;
-    font-size: 1.2rem;
-    max-width: 800px;
-    margin: 0 auto;
+    font-size: 1.8rem;
+    font-weight: 600;
+    margin-bottom: 5px;
+    line-height: 1.3;
 }
 
-.lightbox-controls {
-    position: absolute;
-    bottom: -60px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 1rem;
+.lightbox-date {
+    font-size: 1rem;
+    color: #ccc;
+    margin-bottom: 10px;
 }
 
-.lightbox-button {
-    background: rgba(255, 255, 255, 0.2);
-    color: white;
-    border: none;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
+.lightbox-location {
+    font-size: 1rem;
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background 0.3s ease;
+    gap: 8px;
 }
 
-.lightbox-button:hover {
-    background: rgba(255, 255, 255, 0.4);
+.lightbox-location svg {
+    width: 18px;
+    height: 18px;
+}
+
+.lightbox-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.lightbox-metadata span {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 6px 12px;
+    border-radius: 30px;
+    font-size: 0.9rem;
+}
+
+.lightbox-copyright {
+    font-size: 0.8rem;
+    color: #aaa;
+    margin-top: auto;
+    padding-top: 15px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .lightbox-close {
@@ -1276,35 +1316,25 @@ footer p {
     background: rgba(0, 0, 0, 0.8);
 }
 
-.lightbox-metadata {
-    color: #ccc;
-    margin-top: 1rem;
-    font-size: 0.9rem;
-    display: flex;
-    gap: 1rem;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-.lightbox-metadata span {
-    background: rgba(255, 255, 255, 0.1);
-    padding: 0.3rem 0.8rem;
-    border-radius: 30px;
-}
-
-@media (max-width: 768px) {
+@media (max-width: 992px) {
+    .lightbox-content {
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+    }
+    
+    .lightbox-image-container {
+        max-width: 90%;
+        margin-bottom: 0;
+    }
+    
+    .lightbox-details {
+        max-width: 90%;
+        max-height: 30vh;
+    }
+    
     .lightbox-img {
-        max-height: 70vh;
-    }
-    
-    .lightbox-caption {
-        font-size: 1rem;
-        padding: 0.5rem 0;
-    }
-    
-    .lightbox-prev, .lightbox-next {
-        width: 40px;
-        height: 40px;
+        max-height: 50vh;
     }
 }
 `,
@@ -1325,7 +1355,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const lightbox = document.querySelector('.lightbox');
     const lightboxImg = document.querySelector('.lightbox-img');
     const lightboxCaption = document.querySelector('.lightbox-caption');
+    const lightboxDate = document.querySelector('.lightbox-date');
+    const lightboxLocation = document.querySelector('.lightbox-location');
     const lightboxMetadata = document.querySelector('.lightbox-metadata');
+    const lightboxCopyright = document.querySelector('.lightbox-copyright');
     const lightboxClose = document.querySelector('.lightbox-close');
     const lightboxPrev = document.querySelector('.lightbox-prev');
     const lightboxNext = document.querySelector('.lightbox-next');
@@ -1392,8 +1425,29 @@ document.addEventListener('DOMContentLoaded', function() {
         lightboxImg.src = photo.imageUrl;
         lightboxImg.alt = photo.title || 'Photo ' + (index + 1);
         
-        // Set caption
+        // Set title caption
         lightboxCaption.textContent = photo.title || '';
+        
+        // Set date
+        if (photo.captureDate) {
+            lightboxDate.textContent = photo.captureDate;
+            lightboxDate.style.display = 'block';
+        } else {
+            lightboxDate.style.display = 'none';
+        }
+        
+        // Set location
+        if (photo.location && (photo.location.city || photo.location.country)) {
+            let locationText = '';
+            if (photo.location.city) locationText += photo.location.city;
+            if (photo.location.city && photo.location.country) locationText += ', ';
+            if (photo.location.country) locationText += photo.location.country;
+            
+            lightboxLocation.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a6 6 0 0 0-6 6c0 4 6 10 6 10s6-6 6-10a6 6 0 0 0-6-6z"></path><circle cx="12" cy="8" r="2"></circle></svg>' + locationText;
+            lightboxLocation.style.display = 'flex';
+        } else {
+            lightboxLocation.style.display = 'none';
+        }
         
         // Set metadata
         let metadataHTML = '';
@@ -1422,15 +1476,15 @@ document.addEventListener('DOMContentLoaded', function() {
             metadataHTML += '<span>' + photo.focalLength + '</span>';
         }
         
-        if (photo.location && (photo.location.city || photo.location.country)) {
-            let locationText = '';
-            if (photo.location.city) locationText += photo.location.city;
-            if (photo.location.city && photo.location.country) locationText += ', ';
-            if (photo.location.country) locationText += photo.location.country;
-            metadataHTML += '<span>📍 ' + locationText + '</span>';
-        }
-        
         lightboxMetadata.innerHTML = metadataHTML;
+        
+        // Set copyright
+        if (photo.copyright) {
+            lightboxCopyright.textContent = photo.copyright;
+            lightboxCopyright.style.display = 'block';
+        } else {
+            lightboxCopyright.style.display = 'none';
+        }
     }
 });
 `
