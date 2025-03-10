@@ -334,94 +334,135 @@ function initLightbox() {
         const existingSections = detailsContainer.querySelectorAll('.lightbox-details-section');
         existingSections.forEach(section => section.remove());
 
-        // Basic Information Section (Date and Location)
-        const basicInfoSection = document.createElement('div');
-        basicInfoSection.className = 'lightbox-details-section';
+        // SECTION 1: Date and Location Information
+        const infoSection = document.createElement('div');
+        infoSection.className = 'lightbox-details-section';
+        let hasInfoContent = false;
 
-        // Set date with icon
+        // Date with icon
         if (photo.captureDate) {
-            lightboxDate.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-                ${photo.captureDate}
-            `;
-            lightboxDate.style.display = 'flex';
-            basicInfoSection.appendChild(lightboxDate.cloneNode(true));
-        } else {
-            lightboxDate.style.display = 'none';
+            const dateElement = document.createElement('div');
+            dateElement.className = 'lightbox-date';
+            dateElement.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            ${photo.captureDate}
+        `;
+            infoSection.appendChild(dateElement);
+            hasInfoContent = true;
         }
 
-        // Set location
+        // Location - clickable if lat/long available
         if (photo.location && (photo.location.city || photo.location.country)) {
             let locationText = '';
             if (photo.location.city) locationText += photo.location.city;
             if (photo.location.city && photo.location.country) locationText += ', ';
             if (photo.location.country) locationText += photo.location.country;
 
-            lightboxLocation.innerHTML = `
+            const locationElement = document.createElement('div');
+            locationElement.className = 'lightbox-location';
+
+            // Check if the location has latitude and longitude
+            const hasCoordinates = photo.location &&
+                typeof photo.location.latitude === 'number' &&
+                typeof photo.location.longitude === 'number';
+
+            // Create Google Maps URL if coordinates exist
+            let locationHTML = '';
+            if (hasCoordinates) {
+                const mapsUrl = `https://www.google.com/maps?q=${photo.location.latitude},${photo.location.longitude}`;
+                locationHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a6 6 0 0 0-6 6c0 4 6 10 6 10s6-6 6-10a6 6 0 0 0-6-6z"></path>
+                    <circle cx="12" cy="8" r="2"></circle>
+                </svg>
+                <a href="${mapsUrl}" target="_blank" class="location-link" title="View on Google Maps">${locationText}</a>
+            `;
+            } else {
+                locationHTML = `
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 2a6 6 0 0 0-6 6c0 4 6 10 6 10s6-6 6-10a6 6 0 0 0-6-6z"></path>
                     <circle cx="12" cy="8" r="2"></circle>
                 </svg>
                 ${locationText}
             `;
-            lightboxLocation.style.display = 'flex';
-            basicInfoSection.appendChild(lightboxLocation.cloneNode(true));
-        } else {
-            lightboxLocation.style.display = 'none';
+            }
+
+            locationElement.innerHTML = locationHTML;
+            infoSection.appendChild(locationElement);
+            hasInfoContent = true;
         }
 
         // Only add the section if it has content
-        if (basicInfoSection.children.length > 0) {
-            detailsContainer.appendChild(basicInfoSection);
+        if (hasInfoContent) {
+            detailsContainer.appendChild(infoSection);
         }
 
-        // Technical Details Section
-        let metadataHTML = '';
+        // SECTION 2: Camera Equipment and Settings
+        const techSection = document.createElement('div');
+        techSection.className = 'lightbox-details-section';
+        const metadataElement = document.createElement('div');
+        metadataElement.className = 'lightbox-metadata';
+        let hasTechContent = false;
 
+        // Camera
         if (photo.camera && photo.camera.trim() !== '') {
-            metadataHTML += '<span>' + photo.camera + '</span>';
+            const span = document.createElement('span');
+            span.textContent = photo.camera;
+            metadataElement.appendChild(span);
+            hasTechContent = true;
         }
 
+        // Lens
         if (photo.lens && photo.lens.trim() !== '') {
-            metadataHTML += '<span>' + photo.lens + '</span>';
+            const span = document.createElement('span');
+            span.textContent = photo.lens;
+            metadataElement.appendChild(span);
+            hasTechContent = true;
         }
 
+        // Camera settings group
+        const settingsHTML = [];
+
+        // Aperture
         if (photo.aperture && photo.aperture.trim() !== '') {
-            metadataHTML += '<span>' + photo.aperture + '</span>';
+            settingsHTML.push(photo.aperture);
         }
 
+        // Shutter Speed
         if (photo.shutterSpeed && photo.shutterSpeed.trim() !== '') {
-            metadataHTML += '<span>' + photo.shutterSpeed + '</span>';
+            settingsHTML.push(photo.shutterSpeed);
         }
 
+        // ISO
         if (photo.iso) {
-            metadataHTML += '<span>ISO ' + photo.iso + '</span>';
+            settingsHTML.push(`ISO ${photo.iso}`);
         }
 
+        // Focal Length
         if (photo.focalLength && photo.focalLength.trim() !== '') {
-            metadataHTML += '<span>' + photo.focalLength + '</span>';
+            settingsHTML.push(photo.focalLength);
         }
 
-        if (metadataHTML) {
-            const techDetailsSection = document.createElement('div');
-            techDetailsSection.className = 'lightbox-details-section';
+        // Add settings as individual spans
+        settingsHTML.forEach(setting => {
+            const span = document.createElement('span');
+            span.textContent = setting;
+            metadataElement.appendChild(span);
+            hasTechContent = true;
+        });
 
-            const metadataElement = document.createElement('div');
-            metadataElement.className = 'lightbox-metadata';
-            metadataElement.innerHTML = metadataHTML;
-
-            techDetailsSection.appendChild(metadataElement);
-            detailsContainer.appendChild(techDetailsSection);
-        } else {
-            lightboxMetadata.innerHTML = '';
+        // Only add the section if it has content
+        if (hasTechContent) {
+            techSection.appendChild(metadataElement);
+            detailsContainer.appendChild(techSection);
         }
 
-        // Set copyright
+        // SECTION 3: Copyright information
         if (photo.copyright && photo.copyright.trim() !== '') {
             lightboxCopyright.textContent = photo.copyright;
             lightboxCopyright.style.display = 'block';

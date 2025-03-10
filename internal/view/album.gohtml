@@ -43,11 +43,11 @@
                         <h3 class="photo-title">{{ $photo.Title }}</h3>
                     {{ end }}
                     <div class="photo-meta">
+                        {{ if $photo.CaptureDate }}{{ $photo.CaptureDate }}{{ end }}
+                        {{ if and $photo.CaptureDate $photo.Location }} • {{ end }}
                         {{ if $photo.Location }}
                             {{ if $photo.Location.City }}{{ $photo.Location.City }}{{ if $photo.Location.Country }}, {{ end }}{{ end }}
                             {{ if $photo.Location.Country }}{{ $photo.Location.Country }}{{ end }}
-                        {{ else if $photo.CaptureDate }}
-                            {{ $photo.CaptureDate }}
                         {{ end }}
                     </div>
                 </div>
@@ -65,7 +65,9 @@
     captureDate: "{{ $photo.CaptureDate }}",
     location: {{ if $photo.Location }}{
     city: "{{ $photo.Location.City }}",
-    country: "{{ $photo.Location.Country }}"
+    country: "{{ $photo.Location.Country }}",
+    latitude: {{ if $photo.Location.Latitude }}{{ $photo.Location.Latitude }}{{ else }}null{{ end }},
+    longitude: {{ if $photo.Location.Longitude }}{{ $photo.Location.Longitude }}{{ else }}null{{ end }}
     }{{ else }}null{{ end }},
     camera: "{{ $photo.Camera }}",
     lens: "{{ $photo.Lens }}",

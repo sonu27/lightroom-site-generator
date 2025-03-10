@@ -116,6 +116,25 @@
     opacity: 0.7;
 }
 
+/* Styling for the location link in lightbox */
+.location-link {
+    color: white;
+    text-decoration: none;
+    transition: color 0.2s ease;
+    border-bottom: 1px dotted rgba(255, 255, 255, 0.4);
+    padding-bottom: 1px;
+    display: inline-block;
+}
+
+.location-link:hover {
+    color: #4dabf7;
+    border-bottom-color: #4dabf7;
+}
+
+.location-link:active {
+    color: #228be6;
+}
+
 .lightbox-metadata {
     display: flex;
     flex-wrap: wrap;
