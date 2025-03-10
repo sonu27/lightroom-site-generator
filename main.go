@@ -680,6 +680,28 @@ func generateHTML(outputDir string, siteData SiteData) error {
 		albumFile.Close()
 	}
 
+	// Generate about page
+	aboutFile, err := os.Create(filepath.Join(outputDir, "about.html"))
+	if err != nil {
+		return fmt.Errorf("creating about.html: %w", err)
+	}
+	defer aboutFile.Close()
+
+	if err := view.About.Execute(aboutFile, siteData); err != nil {
+		return fmt.Errorf("executing about template: %w", err)
+	}
+
+	// Generate contact page
+	contactFile, err := os.Create(filepath.Join(outputDir, "contact.html"))
+	if err != nil {
+		return fmt.Errorf("creating contact.html: %w", err)
+	}
+	defer contactFile.Close()
+
+	if err := view.Contact.Execute(contactFile, siteData); err != nil {
+		return fmt.Errorf("executing contact template: %w", err)
+	}
+
 	return nil
 }
 

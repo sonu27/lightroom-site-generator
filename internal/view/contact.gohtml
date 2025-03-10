@@ -1,0 +1,76 @@
+{{ define "title" }}Contact - {{ .Title }}{{ end }}
+
+{{ define "description" }}Contact {{ .Title }} for photography inquiries, collaborations, and print orders{{ end }}
+
+{{ define "site-title" }}{{ .Title }}{{ end }}
+
+{{ define "copyright" }}{{ .Title }}{{ end }}
+
+{{ define "navigation" }}
+    <nav class="nav-section">
+        <h2 class="nav-title">Work</h2>
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a href="index.html" class="nav-link">All Albums</a>
+            </li>
+            {{ range .Albums }}
+                <li class="nav-item">
+                    <a href="album_{{ .ID }}.html" class="nav-link">{{ .Name }}</a>
+                </li>
+            {{ end }}
+        </ul>
+    </nav>
+
+    <nav class="nav-section">
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a href="about.html" class="nav-link">About</a>
+            </li>
+            <li class="nav-item">
+                <a href="contact.html" class="nav-link active">Contact</a>
+            </li>
+        </ul>
+    </nav>
+{{ end }}
+
+{{ define "content" }}
+    <section class="page-section contact-section">
+        <h1 class="page-title">Contact</h1>
+
+        <div class="contact-content">
+            <div class="contact-info">
+                <p>
+                    Thank you for your interest in my work. I'd love to hear from you regarding any inquiries,
+                    collaborations, or print orders.
+                </p>
+
+                <div class="contact-details">
+                    <div class="contact-method">
+                        <h3>Email</h3>
+                        <p><a href="mailto:contact@example.com">contact@example.com</a></p>
+                    </div>
+
+                    <div class="contact-method">
+                        <h3>Social Media</h3>
+                        <ul class="social-links">
+                            <li><a href="#" target="_blank">Instagram</a></li>
+                            <li><a href="#" target="_blank">Twitter</a></li>
+                            <li><a href="#" target="_blank">LinkedIn</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="contact-method">
+                        <h3>Print Orders</h3>
+                        <p>For print inquiries and pricing, please email with the specific photo(s) you're interested in.</p>
+                    </div>
+                </div>
+
+                <p class="response-time">
+                    I typically respond to all inquiries within 48 hours.
+                </p>
+            </div>
+        </div>
+    </section>
+{{ end }}
+
+{{ define "gallery-data" }}[]{{ end }}

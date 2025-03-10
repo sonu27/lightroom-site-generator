@@ -324,32 +324,135 @@ footer {
     border-radius: 2px;
 }
 
-/* About and Contact sections */
-#about, #contact {
-    max-width: 700px;
+/* Page Styles for About and Contact */
+.page-section {
+    max-width: 800px;
+    margin: 0 auto;
 }
 
-#about h2, #contact h2 {
-    font-size: 22px;
+.page-title {
+    font-size: 26px;
     font-weight: 500;
-    margin-bottom: 20px;
+    margin-bottom: 30px;
     letter-spacing: -0.01em;
+    color: var(--text-primary);
 }
 
-#about p, #contact p {
+/* About Page */
+.about-content {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px;
+}
+
+.about-text {
+    flex: 1;
+    min-width: 300px;
+}
+
+.about-image {
+    flex: 0 0 250px;
+}
+
+.about-section p {
     font-size: 15px;
     color: var(--text-secondary);
-    margin-bottom: 15px;
+    margin-bottom: 20px;
     line-height: 1.6;
 }
 
-#contact a {
+/* Contact Page */
+.contact-content {
+    max-width: 600px;
+}
+
+.contact-info p {
+    font-size: 15px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.contact-details {
+    margin: 40px 0;
+}
+
+.contact-method {
+    margin-bottom: 30px;
+}
+
+.contact-method h3 {
+    font-size: 17px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+}
+
+.contact-method p {
+    margin-bottom: 10px;
+}
+
+.social-links {
+    list-style: none;
+    padding: 0;
+}
+
+.social-links li {
+    margin-bottom: 8px;
+}
+
+.social-links a, .contact-method a {
     color: var(--text-primary);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 2px;
+    transition: all 0.2s ease;
 }
 
-#contact a:hover {
+.social-links a:hover, .contact-method a:hover {
     text-decoration-thickness: 2px;
+}
+
+.response-time {
+    font-style: italic;
+    margin-top: 30px;
+}
+
+/* General page styles */
+.placeholder-image {
+    width: 100%;
+    aspect-ratio: 3/4;
+    background-color: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    font-size: 14px;
+    border-radius: 2px;
+}
+
+/* Home page album title */
+.albums-section .page-title {
+    margin-bottom: 30px;
+}
+
+@media (max-width: 768px) {
+    .about-content {
+        flex-direction: column;
+        gap: 30px;
+    }
+
+    .about-image {
+        order: -1;
+    }
+
+    .page-title {
+        font-size: 22px;
+        margin-bottom: 25px;
+    }
+
+    .contact-method h3 {
+        font-size: 16px;
+    }
 }

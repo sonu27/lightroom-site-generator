@@ -1,0 +1,76 @@
+{{ define "title" }}About - {{ .Title }}{{ end }}
+
+{{ define "description" }}About {{ .Title }} - Photographer and visual storyteller{{ end }}
+
+{{ define "site-title" }}{{ .Title }}{{ end }}
+
+{{ define "copyright" }}{{ .Title }}{{ end }}
+
+{{ define "navigation" }}
+    <nav class="nav-section">
+        <h2 class="nav-title">Work</h2>
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a href="index.html" class="nav-link">All Albums</a>
+            </li>
+            {{ range .Albums }}
+                <li class="nav-item">
+                    <a href="album_{{ .ID }}.html" class="nav-link">{{ .Name }}</a>
+                </li>
+            {{ end }}
+        </ul>
+    </nav>
+
+    <nav class="nav-section">
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a href="about.html" class="nav-link active">About</a>
+            </li>
+            <li class="nav-item">
+                <a href="contact.html" class="nav-link">Contact</a>
+            </li>
+        </ul>
+    </nav>
+{{ end }}
+
+{{ define "content" }}
+    <section class="page-section about-section">
+        <h1 class="page-title">About</h1>
+
+        <div class="about-content">
+            <div class="about-text">
+                <p>
+                    This portfolio showcases a collection of photographs captured across various locations and moments.
+                    Each image tells a story and represents a unique perspective of the world around us.
+                </p>
+
+                <p>
+                    My photography journey began over a decade ago with a simple point-and-shoot camera. What started as a casual hobby
+                    quickly evolved into a passion for capturing the beauty in everyday moments and extraordinary landscapes.
+                </p>
+
+                <p>
+                    I specialize in landscape, architectural, and portrait photography, with a particular interest in the interplay
+                    between light and shadow. My work has been featured in several exhibitions and publications around the country.
+                </p>
+
+                <p>
+                    When I'm not behind the camera, I enjoy hiking, traveling to new destinations, and studying the work of photography masters
+                    who continue to inspire my creative vision.
+                </p>
+
+                <p>
+                    Thank you for visiting my portfolio. I hope my images resonate with you and perhaps inspire you to see the world
+                    through a different lens.
+                </p>
+            </div>
+
+            <div class="about-image">
+                <!-- Optional placeholder for a photographer image -->
+                <div class="placeholder-image">Photographer</div>
+            </div>
+        </div>
+    </section>
+{{ end }}
+
+{{ define "gallery-data" }}[]{{ end }}
