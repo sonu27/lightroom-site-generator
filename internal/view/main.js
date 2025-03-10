@@ -1,18 +1,14 @@
 document.addEventListener('DOMContentLoaded', function() {
     initThemeToggle();
+    initMobileMenu();
     initLightbox();
-    initAnimations();
+    initNavLinks();
 });
 
 // Theme Toggle functionality
 function initThemeToggle() {
-    // Add theme toggle button to the header
-    const nav = document.querySelector('nav ul');
-    if (!nav) return;
-
-    const themeToggle = document.createElement('button');
-    themeToggle.className = 'theme-toggle';
-    themeToggle.setAttribute('aria-label', 'Toggle dark mode');
+    const themeToggle = document.querySelector('.theme-toggle');
+    if (!themeToggle) return;
 
     // Set initial theme based on user preference or default to light
     const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -20,10 +16,28 @@ function initThemeToggle() {
 
     if (currentTheme === 'dark' || (!currentTheme && prefersDarkScheme.matches)) {
         document.documentElement.setAttribute('data-theme', 'dark');
-        themeToggle.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+        themeToggle.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <span>Light Mode</span>
+        `;
     } else {
         document.documentElement.setAttribute('data-theme', 'light');
-        themeToggle.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+        themeToggle.innerHTML = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span>Dark Mode</span>
+        `;
     }
 
     // Toggle theme on button click
@@ -34,19 +48,74 @@ function initThemeToggle() {
         document.documentElement.setAttribute('data-theme', newTheme);
         localStorage.setItem('theme', newTheme);
 
-        // Update button icon
+        // Update button icon and text
         if (newTheme === 'dark') {
-            themeToggle.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+            themeToggle.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+                <span>Light Mode</span>
+            `;
         } else {
-            themeToggle.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+            themeToggle.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+                <span>Dark Mode</span>
+            `;
         }
     });
+}
 
-    // Append theme toggle to header
-    const headerContainer = document.querySelector('header .container');
-    if (headerContainer) {
-        headerContainer.appendChild(themeToggle);
-    }
+// Mobile menu toggle
+function initMobileMenu() {
+    const menuToggle = document.querySelector('.mobile-menu-toggle');
+    const navContainer = document.querySelector('.nav-container');
+
+    if (!menuToggle || !navContainer) return;
+
+    menuToggle.addEventListener('click', () => {
+        navContainer.classList.toggle('active');
+    });
+}
+
+// Navigation links
+function initNavLinks() {
+    const navLinks = document.querySelectorAll('.nav-link');
+    const aboutSection = document.getElementById('about');
+    const contactSection = document.getElementById('contact');
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            if (this.getAttribute('href') === '#about') {
+                e.preventDefault();
+                if (aboutSection) {
+                    aboutSection.style.display = 'block';
+                    contactSection.style.display = 'none';
+
+                    // Scroll to about section
+                    aboutSection.scrollIntoView({ behavior: 'smooth' });
+                }
+            } else if (this.getAttribute('href') === '#contact') {
+                e.preventDefault();
+                if (contactSection) {
+                    contactSection.style.display = 'block';
+                    aboutSection.style.display = 'none';
+
+                    // Scroll to contact section
+                    contactSection.scrollIntoView({ behavior: 'smooth' });
+                }
+            }
+        });
+    });
 }
 
 // Enhanced Lightbox functionality
@@ -258,6 +327,17 @@ function initLightbox() {
         // Set title caption
         lightboxCaption.textContent = photo.title || '';
 
+        // Create sections for better organization
+        const detailsContainer = document.querySelector('.lightbox-details');
+
+        // Clear existing sections
+        const existingSections = detailsContainer.querySelectorAll('.lightbox-details-section');
+        existingSections.forEach(section => section.remove());
+
+        // Basic Information Section (Date and Location)
+        const basicInfoSection = document.createElement('div');
+        basicInfoSection.className = 'lightbox-details-section';
+
         // Set date with icon
         if (photo.captureDate) {
             lightboxDate.innerHTML = `
@@ -270,6 +350,7 @@ function initLightbox() {
                 ${photo.captureDate}
             `;
             lightboxDate.style.display = 'flex';
+            basicInfoSection.appendChild(lightboxDate.cloneNode(true));
         } else {
             lightboxDate.style.display = 'none';
         }
@@ -289,11 +370,17 @@ function initLightbox() {
                 ${locationText}
             `;
             lightboxLocation.style.display = 'flex';
+            basicInfoSection.appendChild(lightboxLocation.cloneNode(true));
         } else {
             lightboxLocation.style.display = 'none';
         }
 
-        // Set metadata
+        // Only add the section if it has content
+        if (basicInfoSection.children.length > 0) {
+            detailsContainer.appendChild(basicInfoSection);
+        }
+
+        // Technical Details Section
         let metadataHTML = '';
 
         if (photo.camera && photo.camera.trim() !== '') {
@@ -320,7 +407,19 @@ function initLightbox() {
             metadataHTML += '<span>' + photo.focalLength + '</span>';
         }
 
-        lightboxMetadata.innerHTML = metadataHTML;
+        if (metadataHTML) {
+            const techDetailsSection = document.createElement('div');
+            techDetailsSection.className = 'lightbox-details-section';
+
+            const metadataElement = document.createElement('div');
+            metadataElement.className = 'lightbox-metadata';
+            metadataElement.innerHTML = metadataHTML;
+
+            techDetailsSection.appendChild(metadataElement);
+            detailsContainer.appendChild(techDetailsSection);
+        } else {
+            lightboxMetadata.innerHTML = '';
+        }
 
         // Set copyright
         if (photo.copyright && photo.copyright.trim() !== '') {
@@ -337,7 +436,12 @@ function createLightboxElement() {
     const lightbox = document.createElement('div');
     lightbox.className = 'lightbox';
     lightbox.innerHTML = `
-        <button class="lightbox-close" aria-label="Close lightbox">&times;</button>
+        <button class="lightbox-close" aria-label="Close lightbox">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </button>
         <button class="lightbox-fullscreen" aria-label="Toggle fullscreen">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
@@ -357,40 +461,16 @@ function createLightboxElement() {
             </div>
         </div>
         <button class="lightbox-prev" aria-label="Previous image">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="15 18 9 12 15 6"></polyline>
             </svg>
         </button>
         <button class="lightbox-next" aria-label="Next image">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
         </button>
         <div class="lightbox-counter"></div>
     `;
     return lightbox;
-}
-
-// Animation on scroll
-function initAnimations() {
-    // Add animation class to elements when they enter the viewport
-    const animateElements = document.querySelectorAll('.album-card, .photo-card, .section-title');
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('animate-in');
-                observer.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.1 });
-
-    animateElements.forEach(element => {
-        observer.observe(element);
-    });
-
-    // Add staggered animation delay to album and photo cards
-    const cards = document.querySelectorAll('.album-card, .photo-card');
-    cards.forEach((card, index) => {
-        card.style.animationDelay = `${index * 0.05}s`;
-    });
 }

@@ -1,123 +1,79 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ .Name }} - {{ $.SiteTitle }}</title>
-    <meta name="description" content="View the {{ .Name }} photo collection from {{ $.SiteTitle }}">
-    <link rel="stylesheet" href="static/main.css">
-    <link rel="stylesheet" href="static/lightbox.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Favicon -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📷</text></svg>">
-</head>
-<body>
-<header>
-    <div class="container">
-        <h1>{{ $.SiteTitle }}</h1>
-        <nav>
-            <ul>
-                <li><a href="index.html">Home</a></li>
-                <li><a href="index.html#albums">Albums</a></li>
-                <li><a href="index.html#about">About</a></li>
-            </ul>
-        </nav>
-        <!-- Theme toggle will be added by JavaScript -->
-    </div>
-</header>
+{{ define "title" }}{{ .Name }} - {{ $.SiteTitle }}{{ end }}
 
-<div class="hero" style="background-image: url('{{ .CoverImageURL }}');">
-    <div class="hero-content">
-        <h2>{{ .Name }}</h2>
-        <p>{{ len .Photos }} photographs</p>
-    </div>
-</div>
+{{ define "description" }}View the {{ .Name }} photo collection from {{ $.SiteTitle }}{{ end }}
 
-<main class="container">
-    <div class="photo-grid">
-        {{ range $index, $photo := .Photos }}
-            <div class="photo-card" data-index="{{ $index }}">
-                <div class="photo-card-image">
-                    <img src="{{ $photo.ThumbnailURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" loading="lazy" class="gallery-img">
-                </div>
-                <div class="photo-info">
+{{ define "site-title" }}{{ $.SiteTitle }}{{ end }}
+
+{{ define "copyright" }}{{ $.SiteTitle }}{{ end }}
+
+{{ define "navigation" }}
+    <nav class="nav-section">
+        <h2 class="nav-title">Work</h2>
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a href="index.html" class="nav-link">All Albums</a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link active">{{ .Name }}</a>
+            </li>
+        </ul>
+    </nav>
+
+    <nav class="nav-section">
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a href="index.html#about" class="nav-link">About</a>
+            </li>
+            <li class="nav-item">
+                <a href="index.html#contact" class="nav-link">Contact</a>
+            </li>
+        </ul>
+    </nav>
+{{ end }}
+
+{{ define "content" }}
+    <section class="photos-section">
+        <div class="photo-grid">
+            {{ range $index, $photo := .Photos }}
+                <div class="photo-card" data-index="{{ $index }}">
+                    <div class="photo-image">
+                        <img src="{{ $photo.ThumbnailURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" loading="lazy">
+                    </div>
                     {{ if $photo.Title }}
-                        <h3>{{ $photo.Title }}</h3>
+                        <h3 class="photo-title">{{ $photo.Title }}</h3>
                     {{ end }}
-                    {{ if $photo.CaptureDate }}
-                        <div class="date">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                <line x1="16" y1="2" x2="16" y2="6"></line>
-                                <line x1="8" y1="2" x2="8" y2="6"></line>
-                                <line x1="3" y1="10" x2="21" y2="10"></line>
-                            </svg>
-                            {{ $photo.CaptureDate }}
-                        </div>
-                    {{ end }}
-                    {{ if $photo.Location }}
-                        <div class="location">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 2a6 6 0 0 0-6 6c0 4 6 10 6 10s6-6 6-10a6 6 0 0 0-6-6z"></path>
-                                <circle cx="12" cy="8" r="2"></circle>
-                            </svg>
+                    <div class="photo-meta">
+                        {{ if $photo.Location }}
                             {{ if $photo.Location.City }}{{ $photo.Location.City }}{{ if $photo.Location.Country }}, {{ end }}{{ end }}
                             {{ if $photo.Location.Country }}{{ $photo.Location.Country }}{{ end }}
-                        </div>
-                    {{ end }}
-                    <div class="exif-data">
-                        {{ if $photo.Camera }}<span>{{ $photo.Camera }}</span>{{ end }}
-                        {{ if $photo.Aperture }}<span>{{ $photo.Aperture }}</span>{{ end }}
-                        {{ if $photo.ShutterSpeed }}<span>{{ $photo.ShutterSpeed }}</span>{{ end }}
-                        {{ if $photo.ISO }}<span>ISO {{ $photo.ISO }}</span>{{ end }}
-                        {{ if $photo.FocalLength }}<span>{{ $photo.FocalLength }}</span>{{ end }}
+                        {{ else if $photo.CaptureDate }}
+                            {{ $photo.CaptureDate }}
+                        {{ end }}
                     </div>
                 </div>
-            </div>
-        {{ end }}
-    </div>
-
-    {{ if gt (len .Photos) 20 }}
-        <div style="text-align: center; margin-top: 2rem;">
-            <p><em>Showing {{ len .Photos }} photos</em></p>
+            {{ end }}
         </div>
-    {{ end }}
-</main>
+    </section>
+{{ end }}
 
-<!-- We don't need to add the lightbox HTML here as it will be created by JavaScript -->
-
-<footer>
-    <div class="container">
-        <p>&copy; {{ $.SiteTitle }} - All rights reserved. Created with Lightroom API Static Site Generator.</p>
-    </div>
-</footer>
-
-<script>
-    // Photo gallery data
-    const galleryData = [
-        {{ range $index, $photo := .Photos -}}
-        {
-            id: "{{ $photo.ID }}",
-            title: "{{ $photo.Title }}",
-            imageUrl: "{{ $photo.ImageURL }}",
-            captureDate: "{{ $photo.CaptureDate }}",
-            location: {{ if $photo.Location }}{
-                city: "{{ $photo.Location.City }}",
-                country: "{{ $photo.Location.Country }}"
-            }{{ else }}null{{ end }},
-            camera: "{{ $photo.Camera }}",
-            lens: "{{ $photo.Lens }}",
-            iso: {{ $photo.ISO }},
-            aperture: "{{ $photo.Aperture }}",
-            shutterSpeed: "{{ $photo.ShutterSpeed }}",
-            focalLength: "{{ $photo.FocalLength }}",
-            copyright: "{{ $photo.Copyright }}"
-        },
-        {{- end }}
-    ];
-</script>
-<script src="static/main.js"></script>
-</body>
-</html>
+{{ define "gallery-data" }}[
+{{ range $index, $photo := .Photos -}}
+    {
+    id: "{{ $photo.ID }}",
+    title: "{{ $photo.Title }}",
+    imageUrl: "{{ $photo.ImageURL }}",
+    captureDate: "{{ $photo.CaptureDate }}",
+    location: {{ if $photo.Location }}{
+    city: "{{ $photo.Location.City }}",
+    country: "{{ $photo.Location.Country }}"
+    }{{ else }}null{{ end }},
+    camera: "{{ $photo.Camera }}",
+    lens: "{{ $photo.Lens }}",
+    iso: {{ $photo.ISO }},
+    aperture: "{{ $photo.Aperture }}",
+    shutterSpeed: "{{ $photo.ShutterSpeed }}",
+    focalLength: "{{ $photo.FocalLength }}",
+    copyright: "{{ $photo.Copyright }}"
+    },
+{{- end }}
+]{{ end }}

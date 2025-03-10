@@ -14,6 +14,14 @@ var (
 )
 
 func init() {
-	Index = template.Must(template.ParseFS(templatesFS, "index.gohtml"))
-	Album = template.Must(template.ParseFS(templatesFS, "album.gohtml"))
+	// Create a template set with the base template
+	templates := template.Must(template.ParseFS(templatesFS, "base.gohtml"))
+
+	// Clone the base template for index and album
+	Index = template.Must(templates.Clone())
+	Album = template.Must(templates.Clone())
+
+	// Parse the child templates
+	template.Must(Index.ParseFS(templatesFS, "index.gohtml"))
+	template.Must(Album.ParseFS(templatesFS, "album.gohtml"))
 }
