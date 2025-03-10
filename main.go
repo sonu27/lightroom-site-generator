@@ -540,12 +540,6 @@ func (c *APIClient) GenerateStaticSite() error {
 				Copyright:    asset.Payload.XMP.DC.Rights,
 			}
 
-			// Skip downloading for every asset if not in download all mode
-			if !c.config.DownloadAll && i > 20 {
-				log.Printf("Skipping further downloads for album %s (use -download-all to download all)", album.ID)
-				break
-			}
-
 			// Download image rendition
 			imageURL := fmt.Sprintf("%s%s", assetsResponse.Base, renderLink.Href)
 			imagePath := filepath.Join(albumDir, fmt.Sprintf("%s.jpg", asset.ID))
@@ -712,7 +706,6 @@ func main() {
 	outputDir := flag.String("output-dir", "site", "Output directory for the static site")
 	catalogID := flag.String("catalog-id", "", "Lightroom catalog ID (optional)")
 	siteTitle := flag.String("title", "Photography Portfolio", "Title of the website")
-	downloadAll := flag.Bool("download-all", false, "Download all images (by default, only the first 20 per album are downloaded)")
 	forceRedownload := flag.Bool("force-redownload", false, "Force redownload all images even if they already exist")
 
 	flag.Parse()
@@ -732,7 +725,6 @@ func main() {
 		OutputDir:       *outputDir,
 		CatalogID:       *catalogID,
 		SiteTitle:       *siteTitle,
-		DownloadAll:     *downloadAll,
 		ForceRedownload: *forceRedownload,
 	}
 
