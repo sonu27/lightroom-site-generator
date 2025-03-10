@@ -33,6 +33,7 @@
 
 {{ define "content" }}
     <section class="photos-section">
+        <h1 class="page-title">{{ .Name }}</h1>
         <div class="photo-grid">
             {{ range $index, $photo := .Photos }}
                 <div class="photo-card" data-index="{{ $index }}">
