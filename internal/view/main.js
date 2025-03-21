@@ -3,6 +3,16 @@ document.addEventListener('DOMContentLoaded', function() {
     initMobileMenu();
     initLightbox();
     initNavLinks();
+    initAdvancedMasonry();
+});
+
+// Add resize event listener for immediate layout updates
+window.addEventListener('resize', function() {
+    if (window.masonryInstances) {
+        window.masonryInstances.forEach(function(instance) {
+            instance.layout();
+        });
+    }
 });
 
 // Theme Toggle functionality
@@ -116,6 +126,209 @@ function initNavLinks() {
             }
         });
     });
+}
+
+// Advanced Masonry Layout Implementation
+function initAdvancedMasonry() {
+    // Initialize masonry for any grid found on the page
+    const photoGrid = document.querySelector('.photo-grid');
+    const albumGrid = document.querySelector('.albums-grid');
+    
+    if (photoGrid) {
+        new MasonryGallery(photoGrid, '.photo-card', {
+            itemWidth: 280,
+            gapSize: 25,
+            animateFirstLayout: true
+        });
+    }
+    
+    if (albumGrid) {
+        new MasonryGallery(albumGrid, '.album-card', {
+            itemWidth: 280,
+            gapSize: 25,
+            animateFirstLayout: true
+        });
+    }
+}
+
+// MasonryGallery - Advanced masonry layout class
+class MasonryGallery {
+    constructor(container, itemSelector, options = {}) {
+        this.container = container;
+        this.itemSelector = itemSelector;
+        this.items = Array.from(container.querySelectorAll(itemSelector));
+        
+        // Configuration options with defaults
+        this.options = {
+            itemWidth: options.itemWidth || 280,
+            gapSize: options.gapSize || 20,
+            animationDelay: options.animationDelay || 20,
+            animateFirstLayout: options.animateFirstLayout || false,
+            columns: options.columns || 'auto',
+            minColumnWidth: options.minColumnWidth || 220,
+            responsiveBreakpoints: options.responsiveBreakpoints || [
+                { width: 768, columns: 'auto', itemWidth: 250, gapSize: 20 },
+                { width: 480, columns: 1, itemWidth: '100%', gapSize: 15 }
+            ]
+        };
+        
+        // Column heights array - tracks the current height of each column
+        this.columnHeights = [];
+        
+        // Store instance in global array for resize handling
+        if (!window.masonryInstances) {
+            window.masonryInstances = [];
+        }
+        window.masonryInstances.push(this);
+        
+        // Initialize
+        this.init();
+    }
+    
+    init() {
+        // Set container style
+        this.container.style.position = 'relative';
+        
+        // Load all images before layout
+        this.loadAllImages().then(() => {
+            // Initial layout
+            this.layout();
+            
+            // Recalculate on window resize (debounced for performance)
+            window.addEventListener('resize', this.debounce(() => {
+                this.layout();
+            }, 100));
+            
+            // Add visibility class with staggered delay for animation
+            if (this.options.animateFirstLayout) {
+                this.items.forEach((item, index) => {
+                    setTimeout(() => {
+                        item.classList.add('visible');
+                    }, index * this.options.animationDelay);
+                });
+            } else {
+                this.items.forEach(item => item.classList.add('visible'));
+            }
+        });
+    }
+    
+    // Load all images to get proper dimensions
+    loadAllImages() {
+        const imagePromises = [];
+        
+        this.items.forEach(item => {
+            const img = item.querySelector('img');
+            if (img) {
+                if (img.complete) {
+                    // Already loaded
+                    return;
+                }
+                
+                // Create promise for image loading
+                const promise = new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve; // Resolve even on error to continue
+                });
+                
+                imagePromises.push(promise);
+            }
+        });
+        
+        return Promise.all(imagePromises);
+    }
+    
+    // Calculate number of columns based on container width and options
+    calculateColumns() {
+        const containerWidth = this.container.clientWidth;
+        
+        // Apply responsive breakpoints if applicable (from smallest to largest)
+        // Sort breakpoints in descending order to apply the smallest matching one
+        const sortedBreakpoints = [...this.options.responsiveBreakpoints].sort((a, b) => b.width - a.width);
+        
+        for (const breakpoint of sortedBreakpoints) {
+            if (window.innerWidth <= breakpoint.width) {
+                if (breakpoint.columns) this.options.columns = breakpoint.columns;
+                if (breakpoint.itemWidth) this.options.itemWidth = breakpoint.itemWidth;
+                if (breakpoint.gapSize) this.options.gapSize = breakpoint.gapSize;
+            }
+        }
+        
+        // Calculate columns
+        let columns;
+        if (this.options.columns === 'auto') {
+            // If itemWidth is percentage, always use 1 column
+            if (typeof this.options.itemWidth === 'string' && this.options.itemWidth.includes('%')) {
+                columns = 1;
+            } else {
+                columns = Math.floor(containerWidth / (this.options.itemWidth + this.options.gapSize));
+            }
+        } else {
+            columns = this.options.columns;
+        }
+        
+        // Ensure minimum of 1 column
+        return Math.max(1, columns);
+    }
+    
+    // Calculate item width based on container and column count
+    calculateItemWidth(columns) {
+        const containerWidth = this.container.clientWidth;
+        
+        // Check if itemWidth is specified as a percentage (for single column mobile view)
+        if (typeof this.options.itemWidth === 'string' && this.options.itemWidth.includes('%')) {
+            return containerWidth;
+        }
+        
+        // Calculate width accounting for gaps
+        const availableWidth = containerWidth - (this.options.gapSize * (columns - 1));
+        return availableWidth / columns;
+    }
+    
+    // Main layout function - positions all items in the optimal arrangement
+    layout() {
+        const columns = this.calculateColumns();
+        const itemWidth = this.calculateItemWidth(columns);
+        
+        // Reset column heights
+        this.columnHeights = Array(columns).fill(0);
+        
+        // Position each item
+        this.items.forEach(item => {
+            // Set item width
+            item.style.width = `${itemWidth}px`;
+            
+            // Find the shortest column
+            const shortestColumnIndex = this.columnHeights.indexOf(Math.min(...this.columnHeights));
+            
+            // Calculate position
+            const x = shortestColumnIndex * (itemWidth + this.options.gapSize);
+            const y = this.columnHeights[shortestColumnIndex];
+            
+            // Position the item
+            item.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            
+            // Update column height with this item's height
+            // We need to add a small amount to account for the title and metadata
+            const extraHeight = 50; // Approximate height for title + metadata
+            this.columnHeights[shortestColumnIndex] += item.querySelector('.photo-image, .album-image').offsetHeight + extraHeight + this.options.gapSize;
+        });
+        
+        // Set container height to the height of the tallest column
+        this.container.style.height = `${Math.max(...this.columnHeights)}px`;
+    }
+    
+    // Debounce helper for resize events
+    debounce(func, wait) {
+        let timeout;
+        return function() {
+            const context = this;
+            const args = arguments;
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                func.apply(context, args);
+            }, wait);
+        };
+    }
 }
 
 // Enhanced Lightbox functionality

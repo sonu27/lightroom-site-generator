@@ -259,7 +259,7 @@ func (g *Generator) processAsset(albumAsset api.AlbumAsset, assetsBase, albumDir
 
 // processCoverImage downloads or gets the URL for the album cover image
 func (g *Generator) processCoverImage(album api.Album, albumsBase, firstImageURL string) string {
-	// Download cover image if available
+	// Download the cover image if available
 	coverLink, hasCover := album.Links["/rels/rendition_type/640"]
 	if album.Payload.Cover != nil && hasCover {
 		coverURL := fmt.Sprintf("%s%s", albumsBase, coverLink.Href)

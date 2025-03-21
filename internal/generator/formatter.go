@@ -16,7 +16,7 @@ func FormatCaptureDate(rawDate string) string {
 	// Try to parse the date string (typically ISO 8601 format)
 	t, err := time.Parse(time.RFC3339, rawDate)
 	if err != nil {
-		// Try alternative format if standard RFC3339 fails
+		// Try an alternative format if standard RFC3339 fails
 		t, err = time.Parse("2006-01-02T15:04:05", rawDate)
 		if err != nil {
 			// Return the original if we can't parse it

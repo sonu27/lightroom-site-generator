@@ -36,19 +36,22 @@
 {{ define "content" }}
     <section class="albums-section">
         <h1 class="page-title">Albums</h1>
-        <div class="albums-grid">
-            {{ range .Albums }}
-                <div class="album-card">
-                    <a href="album_{{ .ID }}.html">
+        <div class="albums-grid masonry-grid">
+            {{ range $index, $album := .Albums }}
+                <div class="album-card" data-index="{{ $index }}">
+                    <a href="album_{{ $album.ID }}.html">
                         <div class="album-image">
-                            {{ if .CoverImageURL }}
-                                <img src="{{ .CoverImageURL }}" alt="{{ .Name }}" loading="lazy">
+                            {{ if $album.CoverImageURL }}
+                                <img src="{{ $album.CoverImageURL }}" 
+                                     alt="{{ $album.Name }}" 
+                                     loading="lazy"
+                                     onload="detectAlbumAspectRatio(this)">
                             {{ else }}
-                                <div class="placeholder-image">{{ .Name }}</div>
+                                <div class="placeholder-image">{{ $album.Name }}</div>
                             {{ end }}
                         </div>
-                        <h3 class="album-title">{{ .Name }}</h3>
-                        <div class="album-count">{{ len .Photos }} photos</div>
+                        <h3 class="album-title">{{ $album.Name }}</h3>
+                        <div class="album-count">{{ len $album.Photos }} photos</div>
                     </a>
                 </div>
             {{ end }}

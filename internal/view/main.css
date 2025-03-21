@@ -142,20 +142,30 @@ img {
     color: var(--text-primary);
 }
 
-/* Grid Layout */
+/* Album Grid - Advanced Masonry Layout */
 .albums-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: var(--grid-gap);
+    position: relative;
+    width: 100%;
+    /* Height will be set dynamically by JS */
 }
 
 .album-card {
-    margin-bottom: 15px;
-    transition: var(--transition);
+    position: absolute; /* Will be positioned by JS */
+    width: 280px; /* Default width, will be adjusted by JS */
+    transition: transform 0.3s ease, opacity 0.4s ease;
+    margin: 0;
+    padding: 0;
+    opacity: 0; /* Start hidden, will be shown by JS */
+    box-sizing: border-box;
+}
+
+.album-card.visible {
+    opacity: 1;
 }
 
 .album-card:hover {
     transform: translateY(-2px);
+    z-index: 2;
 }
 
 .album-card a {
@@ -170,7 +180,8 @@ img {
 
 .album-image img {
     width: 100%;
-    aspect-ratio: 4/3;
+    height: auto;
+    display: block;
     object-fit: cover;
     transition: transform 0.5s ease;
 }
@@ -192,21 +203,31 @@ img {
     color: var(--text-secondary);
 }
 
-/* Photo Grid */
+/* Photo Grid - Advanced Masonry Layout */
 .photo-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: var(--grid-gap);
+    position: relative;
+    width: 100%;
+    /* Height will be set dynamically by JS */
 }
 
 .photo-card {
-    margin-bottom: 15px;
+    position: absolute; /* Will be positioned by JS */
+    width: 280px; /* Default width, will be adjusted by JS */
     cursor: pointer;
-    transition: var(--transition);
+    transition: transform 0.3s ease, opacity 0.4s ease;
+    margin: 0;
+    padding: 0;
+    opacity: 0; /* Start hidden, will be shown by JS */
+    box-sizing: border-box;
+}
+
+.photo-card.visible {
+    opacity: 1;
 }
 
 .photo-card:hover {
     transform: translateY(-2px);
+    z-index: 2;
 }
 
 .photo-image {
@@ -217,9 +238,10 @@ img {
 
 .photo-image img {
     width: 100%;
-    aspect-ratio: 4/3;
+    height: auto;
+    display: block;
     object-fit: cover;
-    transition: transform 0.5s ease;
+    transition: transform 0.5s ease, opacity 0.4s ease;
 }
 
 .photo-card:hover .photo-image img {
@@ -297,19 +319,11 @@ footer {
     .nav-container.active {
         display: block;
     }
-
-    .albums-grid, .photo-grid {
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-        gap: 20px;
-    }
+    
+    /* Item width will be handled dynamically by JS */
 }
 
 @media (max-width: 480px) {
-    .albums-grid, .photo-grid {
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-        gap: 15px;
-    }
-
     .album-title, .photo-title {
         font-size: 14px;
     }
@@ -317,6 +331,8 @@ footer {
     .album-count, .photo-meta {
         font-size: 12px;
     }
+    
+    /* Item width will be handled dynamically by JS */
 }
 
 /* Additional enhancements */

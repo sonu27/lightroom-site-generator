@@ -34,11 +34,14 @@
 {{ define "content" }}
     <section class="photos-section">
         <h1 class="page-title">{{ .Name }}</h1>
-        <div class="photo-grid">
+        <div class="photo-grid masonry-grid">
             {{ range $index, $photo := .Photos }}
                 <div class="photo-card" data-index="{{ $index }}">
                     <div class="photo-image">
-                        <img src="{{ $photo.ThumbnailURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" loading="lazy">
+                        <img src="{{ $photo.ThumbnailURL }}" 
+                             alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" 
+                             loading="lazy"
+                             onload="detectAspectRatio(this)">
                     </div>
                     {{ if $photo.Title }}
                         <h3 class="photo-title">{{ $photo.Title }}</h3>
