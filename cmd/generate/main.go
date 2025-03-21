@@ -127,7 +127,7 @@ func main() {
 
 	// Try to load saved token information if using OAuth
 	if cfg.RefreshToken != "" {
-		tokenPath := filepath.Join(cfg.OutputDir, ".token.json")
+		tokenPath := filepath.Join(".token.json")
 		tokenInfo, err := api.LoadTokenInfo(tokenPath)
 		if err == nil {
 			log.Println("Loaded saved token information")

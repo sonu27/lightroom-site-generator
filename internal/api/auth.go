@@ -79,7 +79,7 @@ func UpdateConfigWithToken(tokenInfo TokenInfo, cfg *config.Config) {
 
 // SaveTokenAfterRefresh saves the token info after a refresh
 func (c *Client) SaveTokenAfterRefresh() {
-	tokenPath := filepath.Join(c.config.OutputDir, ".token.json")
+	tokenPath := filepath.Join(".token.json")
 
 	// Only save if we have a refresh token (meaning we're using OAuth)
 	if c.config.RefreshToken != "" {
