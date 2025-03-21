@@ -25,6 +25,12 @@
     --hover-shadow: 0 2px 8px rgba(255, 255, 255, 0.05);
 }
 
+/* Prevent flash when switching pages in dark mode */
+html, body {
+    background-color: var(--background);
+    transition: background-color 0s;
+}
+
 * {
     margin: 0;
     padding: 0;
