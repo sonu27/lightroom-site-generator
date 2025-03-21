@@ -46,9 +46,11 @@ func GenerateHTML(outputDir string, siteData SiteData) error {
 
 		data := struct {
 			AlbumData
+			Albums    []AlbumData
 			SiteTitle string
 		}{
 			AlbumData: album,
+			Albums:    siteData.Albums,
 			SiteTitle: siteData.Title,
 		}
 

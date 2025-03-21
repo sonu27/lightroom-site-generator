@@ -13,9 +13,11 @@
             <li class="nav-item">
                 <a href="index.html" class="nav-link">All Albums</a>
             </li>
-            <li class="nav-item">
-                <a href="#" class="nav-link active">{{ .Name }}</a>
-            </li>
+            {{ range .Albums }}
+                <li class="nav-item">
+                    <a href="album_{{ .ID }}.html" class="nav-link{{ if eq .Name $.Name }} active{{ end }}">{{ .Name }}</a>
+                </li>
+            {{ end }}
         </ul>
     </nav>
 
