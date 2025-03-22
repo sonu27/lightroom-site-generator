@@ -6,40 +6,13 @@
 
 {{ define "copyright" }}{{ .Title }}{{ end }}
 
-{{ define "navigation" }}
-    <nav class="nav-section">
-        <h2 class="nav-title">Work</h2>
-        <ul class="nav-list">
-            <li class="nav-item">
-                <a href="index.html" class="nav-link active">All Albums</a>
-            </li>
-            {{ range .Albums }}
-                <li class="nav-item">
-                    <a href="album_{{ .ID }}.html" class="nav-link">{{ .Name }}</a>
-                </li>
-            {{ end }}
-        </ul>
-    </nav>
-
-    <nav class="nav-section">
-        <ul class="nav-list">
-            <li class="nav-item">
-                <a href="about.html" class="nav-link">About</a>
-            </li>
-            <li class="nav-item">
-                <a href="contact.html" class="nav-link">Contact</a>
-            </li>
-        </ul>
-    </nav>
-{{ end }}
-
 {{ define "content" }}
     <section class="albums-section">
         <h1 class="page-title">Albums</h1>
         <div class="albums-grid masonry-grid">
             {{ range $index, $album := .Albums }}
                 <div class="album-card" data-index="{{ $index }}">
-                    <a href="album_{{ $album.ID }}.html">
+                    <a href="{{ $album.URL }}">
                         <div class="album-image">
                             {{ if $album.CoverImageURL }}
                                 <img src="{{ $album.CoverImageURL }}" 

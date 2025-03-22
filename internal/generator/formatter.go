@@ -49,3 +49,20 @@ func FormatExifValue(value [2]int) (string, error) {
 
 	return formatted, nil
 }
+
+// FormatAlbumName formats album name for use in URLs
+func FormatAlbumName(name string) string {
+	name = strings.TrimSpace(name)
+	name = strings.ToLower(name)
+	name = strings.ReplaceAll(name, " ", "-")
+
+	// Remove special characters
+	name = strings.Map(func(r rune) rune {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' {
+			return r
+		}
+		return -1
+	}, name)
+
+	return name
+}

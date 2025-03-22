@@ -32,13 +32,24 @@ func GenerateHTML(outputDir string, siteData SiteData) error {
 	}
 	defer indexFile.Close()
 
-	if err := view.Index.Execute(indexFile, siteData); err != nil {
+	// Add current page info to site data for navigation
+	indexData := struct {
+		SiteData
+		CurrentPage    string
+		CurrentAlbumID string
+	}{
+		SiteData:       siteData,
+		CurrentPage:    "index",
+		CurrentAlbumID: "",
+	}
+
+	if err := view.Index.Execute(indexFile, indexData); err != nil {
 		return fmt.Errorf("executing index template: %w", err)
 	}
 
 	// Generate album pages
 	for _, album := range siteData.Albums {
-		albumFileName := fmt.Sprintf("album_%s.html", album.ID)
+		albumFileName := fmt.Sprintf("%s.html", album.URL)
 		albumFile, err := os.Create(filepath.Join(outputDir, albumFileName))
 		if err != nil {
 			return fmt.Errorf("creating album file %s: %w", albumFileName, err)
@@ -46,12 +57,16 @@ func GenerateHTML(outputDir string, siteData SiteData) error {
 
 		data := struct {
 			AlbumData
-			Albums    []AlbumData
-			SiteTitle string
+			Albums         []AlbumData
+			SiteTitle      string
+			CurrentPage    string
+			CurrentAlbumID string
 		}{
-			AlbumData: album,
-			Albums:    siteData.Albums,
-			SiteTitle: siteData.Title,
+			AlbumData:      album,
+			Albums:         siteData.Albums,
+			SiteTitle:      siteData.Title,
+			CurrentPage:    "album",
+			CurrentAlbumID: album.ID,
 		}
 
 		if err := view.Album.Execute(albumFile, data); err != nil {
@@ -69,7 +84,17 @@ func GenerateHTML(outputDir string, siteData SiteData) error {
 	}
 	defer aboutFile.Close()
 
-	if err := view.About.Execute(aboutFile, siteData); err != nil {
+	aboutData := struct {
+		SiteData
+		CurrentPage    string
+		CurrentAlbumID string
+	}{
+		SiteData:       siteData,
+		CurrentPage:    "about",
+		CurrentAlbumID: "",
+	}
+
+	if err := view.About.Execute(aboutFile, aboutData); err != nil {
 		return fmt.Errorf("executing about template: %w", err)
 	}
 
@@ -80,7 +105,17 @@ func GenerateHTML(outputDir string, siteData SiteData) error {
 	}
 	defer contactFile.Close()
 
-	if err := view.Contact.Execute(contactFile, siteData); err != nil {
+	contactData := struct {
+		SiteData
+		CurrentPage    string
+		CurrentAlbumID string
+	}{
+		SiteData:       siteData,
+		CurrentPage:    "contact",
+		CurrentAlbumID: "",
+	}
+
+	if err := view.Contact.Execute(contactFile, contactData); err != nil {
 		return fmt.Errorf("executing contact template: %w", err)
 	}
 

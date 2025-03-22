@@ -20,10 +20,10 @@
     <meta property="og:title" content="{{ template "title" . }}">
     <meta property="og:description" content="{{ template "description" . }}">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="static/og-image.jpg">
+{{/*    <meta property="og:image" content="static/og-image.jpg">*/}}
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="static/main.css">
-    <link rel="stylesheet" href="static/lightbox.css">
+    <link rel="stylesheet" href="/static/main.css">
+    <link rel="stylesheet" href="/static/lightbox.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -34,12 +34,31 @@
 <!-- Sidebar -->
 <aside class="sidebar">
     <h1 class="site-title">{{ template "site-title" . }}</h1>
-
     <button class="mobile-menu-toggle">☰</button>
-
     <div class="nav-container">
-        {{ template "navigation" . }}
-
+        <nav class="nav-section">
+            <h2 class="nav-title">Work</h2>
+            <ul class="nav-list">
+                <li class="nav-item">
+                    <a href="/" class="nav-link{{ if eq .CurrentPage "index" }} active{{ end }}">All Albums</a>
+                </li>
+                {{ range .Albums }}
+                    <li class="nav-item">
+                        <a href="/{{ .URL }}" class="nav-link{{ if and (eq $.CurrentPage "album") (eq .ID $.CurrentAlbumID) }} active{{ end }}">{{ .Name }}</a>
+                    </li>
+                {{ end }}
+            </ul>
+        </nav>
+        <nav class="nav-section">
+            <ul class="nav-list">
+                <li class="nav-item">
+                    <a href="/about" class="nav-link{{ if eq .CurrentPage "about" }} active{{ end }}">About</a>
+                </li>
+                <li class="nav-item">
+                    <a href="/contact" class="nav-link{{ if eq .CurrentPage "contact" }} active{{ end }}">Contact</a>
+                </li>
+            </ul>
+        </nav>
         <button class="theme-toggle" aria-label="Toggle dark mode">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
@@ -49,19 +68,17 @@
     </div>
 </aside>
 
-<!-- Main Content -->
 <main class="main-content">
     {{ template "content" . }}
 
     <footer>
-        <p>&copy; {{ template "copyright" . }} - All rights reserved.</p>
+        <p>&copy; 2025 {{ template "copyright" . }} - All rights reserved.</p>
     </footer>
 </main>
 
-<!-- Photo gallery data -->
 <script>
     const galleryData = {{ template "gallery-data" . }};
 </script>
-<script src="static/main.js"></script>
+<script src="/static/main.js"></script>
 </body>
 </html>

@@ -21,6 +21,7 @@ type Photo struct {
 type AlbumData struct {
 	ID            string
 	Name          string
+	URL           string
 	CoverImageURL string
 	Photos        []Photo
 }

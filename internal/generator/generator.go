@@ -50,6 +50,13 @@ func (g *Generator) Generate() error {
 		return err
 	}
 
+	// Post-process site data
+	for i, album := range siteData.Albums {
+		// Generate album URL
+		albumData := &siteData.Albums[i]
+		albumData.URL = fmt.Sprintf("%s", FormatAlbumName(album.Name))
+	}
+
 	// Generate HTML, CSS, and JavaScript files
 	if err := GenerateHTML(g.outputDir, siteData); err != nil {
 		return fmt.Errorf("generating HTML: %w", err)

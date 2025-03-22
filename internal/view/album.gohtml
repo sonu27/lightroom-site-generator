@@ -6,33 +6,6 @@
 
 {{ define "copyright" }}{{ $.SiteTitle }}{{ end }}
 
-{{ define "navigation" }}
-    <nav class="nav-section">
-        <h2 class="nav-title">Work</h2>
-        <ul class="nav-list">
-            <li class="nav-item">
-                <a href="index.html" class="nav-link">All Albums</a>
-            </li>
-            {{ range .Albums }}
-                <li class="nav-item">
-                    <a href="album_{{ .ID }}.html" class="nav-link{{ if eq .Name $.Name }} active{{ end }}">{{ .Name }}</a>
-                </li>
-            {{ end }}
-        </ul>
-    </nav>
-
-    <nav class="nav-section">
-        <ul class="nav-list">
-            <li class="nav-item">
-                <a href="about.html" class="nav-link">About</a>
-            </li>
-            <li class="nav-item">
-                <a href="contact.html" class="nav-link">Contact</a>
-            </li>
-        </ul>
-    </nav>
-{{ end }}
-
 {{ define "content" }}
     <section class="photos-section">
         <h1 class="page-title">{{ .Name }}</h1>
