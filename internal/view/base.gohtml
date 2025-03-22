@@ -33,15 +33,12 @@
 <body>
 <!-- Sidebar -->
 <aside class="sidebar">
-    <h1 class="site-title">{{ template "site-title" . }}</h1>
+    <h1 class="site-title"><a href="/">{{ template "site-title" . }}</a></h1>
     <button class="mobile-menu-toggle">☰</button>
     <div class="nav-container">
         <nav class="nav-section">
             <h2 class="nav-title">Work</h2>
             <ul class="nav-list">
-                <li class="nav-item">
-                    <a href="/" class="nav-link{{ if eq .CurrentPage "index" }} active{{ end }}">All Albums</a>
-                </li>
                 {{- range .Albums }}
                 <li class="nav-item">
                     <a href="/{{ .URL }}" class="nav-link{{ if and (eq $.CurrentPage "album") (eq .ID $.CurrentAlbumID) }} active{{ end }}">{{ .Name }}</a>
