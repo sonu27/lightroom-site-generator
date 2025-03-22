@@ -4,15 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
-        // Prevent theme flash by applying theme immediately
-        (function() {
-            const storedTheme = localStorage.getItem('theme');
-            const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
-
-            if (storedTheme === 'dark' || (!storedTheme && prefersDarkScheme.matches)) {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
+    // Prevent theme flash by applying theme immediately
+    (function() {
+        const storedTheme = localStorage.getItem('theme');
+        const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+        if (storedTheme === 'dark' || (!storedTheme && prefersDarkScheme.matches)) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    })();
     </script>
     <script defer src="https://abc.sonurai.com/script.js" data-website-id="b801140c-cc31-4b26-81e7-3177d045682a"></script>
     <title>{{ template "title" . }}</title>
@@ -43,11 +42,11 @@
                 <li class="nav-item">
                     <a href="/" class="nav-link{{ if eq .CurrentPage "index" }} active{{ end }}">All Albums</a>
                 </li>
-                {{ range .Albums }}
-                    <li class="nav-item">
-                        <a href="/{{ .URL }}" class="nav-link{{ if and (eq $.CurrentPage "album") (eq .ID $.CurrentAlbumID) }} active{{ end }}">{{ .Name }}</a>
-                    </li>
-                {{ end }}
+                {{- range .Albums }}
+                <li class="nav-item">
+                    <a href="/{{ .URL }}" class="nav-link{{ if and (eq $.CurrentPage "album") (eq .ID $.CurrentAlbumID) }} active{{ end }}">{{ .Name }}</a>
+                </li>
+                {{- end }}
             </ul>
         </nav>
         <nav class="nav-section">
@@ -71,14 +70,13 @@
 
 <main class="main-content">
     {{ template "content" . }}
-
     <footer>
         <p>&copy; 2025 {{ template "copyright" . }} - All rights reserved.</p>
     </footer>
 </main>
 
 <script>
-    const galleryData = {{ template "gallery-data" . }};
+const galleryData = {{ template "gallery-data" . }};
 </script>
 <script src="/static/main.js"></script>
 </body>

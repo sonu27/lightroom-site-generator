@@ -6,55 +6,52 @@
 
 {{ define "copyright" }}{{ $.SiteTitle }}{{ end }}
 
-{{ define "content" }}
+{{- define "content" -}}
     <section class="photos-section">
         <h1 class="page-title">{{ .Name }}</h1>
         <div class="photo-grid masonry-grid">
-            {{ range $index, $photo := .Photos }}
-                <div class="photo-card" data-index="{{ $index }}">
-                    <div class="photo-image">
-                        <img src="{{ $photo.ThumbnailURL }}" 
-                             alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" 
-                             loading="lazy"
-                             onload="detectAspectRatio(this)">
-                    </div>
-                    {{ if $photo.Title }}
-                        <h3 class="photo-title">{{ $photo.Title }}</h3>
-                    {{ end }}
-                    <div class="photo-meta">
-                        {{ if $photo.CaptureDate }}{{ $photo.CaptureDate }}{{ end }}
-                        {{ if and $photo.CaptureDate $photo.Location }} • {{ end }}
-                        {{ if $photo.Location }}
-                            {{ if $photo.Location.City }}{{ $photo.Location.City }}{{ if $photo.Location.Country }}, {{ end }}{{ end }}
-                            {{ if $photo.Location.Country }}{{ $photo.Location.Country }}{{ end }}
-                        {{ end }}
-                    </div>
+            {{- range $index, $photo := .Photos }}
+            <div class="photo-card" data-index="{{ $index }}">
+                <div class="photo-image">
+                    <img src="{{ $photo.ThumbnailURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" loading="lazy" onload="detectAspectRatio(this)">
                 </div>
-            {{ end }}
+                {{- if $photo.Title }}
+                <h3 class="photo-title">{{ $photo.Title }}</h3>
+                {{- end }}
+                <div class="photo-meta">
+                    {{- if $photo.CaptureDate -}}{{ $photo.CaptureDate }}{{ end -}}
+                    {{- if and $photo.CaptureDate $photo.Location }} • {{ end -}}
+                    {{- if $photo.Location }}
+                        {{- if $photo.Location.City }}{{ $photo.Location.City }}{{ if $photo.Location.Country }}, {{ end }}{{ end }}
+                        {{- if $photo.Location.Country }}{{ $photo.Location.Country }}{{ end }}
+                    {{- end -}}
+                </div>
+            </div>
+            {{- end }}
         </div>
     </section>
-{{ end }}
+{{- end -}}
 
 {{ define "gallery-data" }}[
-{{ range $index, $photo := .Photos -}}
+{{- range $index, $photo := .Photos }}
     {
-    id: "{{ $photo.ID }}",
-    title: "{{ $photo.Title }}",
-    imageUrl: "{{ $photo.ImageURL }}",
-    captureDate: "{{ $photo.CaptureDate }}",
-    location: {{ if $photo.Location }}{
-    city: "{{ $photo.Location.City }}",
-    country: "{{ $photo.Location.Country }}",
-    latitude: {{ if $photo.Location.Latitude }}{{ $photo.Location.Latitude }}{{ else }}null{{ end }},
-    longitude: {{ if $photo.Location.Longitude }}{{ $photo.Location.Longitude }}{{ else }}null{{ end }}
-    }{{ else }}null{{ end }},
-    camera: "{{ $photo.Camera }}",
-    lens: "{{ $photo.Lens }}",
-    iso: {{ $photo.ISO }},
-    aperture: "{{ $photo.Aperture }}",
-    shutterSpeed: "{{ $photo.ShutterSpeed }}",
-    focalLength: "{{ $photo.FocalLength }}",
-    copyright: "{{ $photo.Copyright }}"
+        id: "{{ $photo.ID }}",
+        title: "{{ $photo.Title }}",
+        imageUrl: "{{ $photo.ImageURL }}",
+        captureDate: "{{ $photo.CaptureDate }}",
+        location: {{ if $photo.Location }}{
+        city: "{{ $photo.Location.City }}",
+        country: "{{ $photo.Location.Country }}",
+        latitude: {{ if $photo.Location.Latitude }}{{ $photo.Location.Latitude }}{{ else }}null{{ end }},
+        longitude: {{ if $photo.Location.Longitude }}{{ $photo.Location.Longitude }}{{ else }}null{{ end }}
+        }{{ else }}null{{ end }},
+        camera: "{{ $photo.Camera }}",
+        lens: "{{ $photo.Lens }}",
+        iso: {{ $photo.ISO }},
+        aperture: "{{ $photo.Aperture }}",
+        shutterSpeed: "{{ $photo.ShutterSpeed }}",
+        focalLength: "{{ $photo.FocalLength }}",
+        copyright: "{{ $photo.Copyright }}"
     },
 {{- end }}
 ]{{ end }}
