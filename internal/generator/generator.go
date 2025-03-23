@@ -128,14 +128,13 @@ func (g *Generator) fetchAllData(data fetcher.Data) (SiteData, error) {
 	return siteData, nil
 }
 
-// processAlbum processes a single album and all its assets
 func (g *Generator) processAlbum(album fetcher.Album) (AlbumData, error) {
 	log.Printf("Processing album: %s (%s)", album.Name, album.ID)
 
 	albumData := AlbumData{
 		ID:     album.ID,
 		Name:   album.Name,
-		Photos: []Photo{},
+		Photos: make([]Photo, 0, len(album.Assets)),
 	}
 
 	var firstAsset *lightroom.AlbumAsset
@@ -159,11 +158,33 @@ func (g *Generator) processAlbum(album fetcher.Album) (AlbumData, error) {
 		albumData.CoverImageURL = fmt.Sprintf("images/cover_%s.jpg", album.ID)
 		albumData.DownloadCoverImageURL = coverLink.Href
 	} else {
-		// No cover image, use the first image
-		// todo: test
+		// No cover image, use the first image instead
 		log.Printf("No cover image for album %s, using first image instead", album.ID)
 
-		albumData.CoverImageURL = firstAsset.Asset.Links["/rels/rendition_type/640"].Href
+		// Make sure we have at least one asset before using it as fallback
+		if firstAsset != nil {
+			// Check if the first asset has a 640 rendition
+			thumbLink, hasThumb := firstAsset.Asset.Links["/rels/rendition_type/640"]
+			if hasThumb {
+				// Set both local path and download URL consistently
+				albumData.CoverImageURL = fmt.Sprintf("images/cover_%s.jpg", album.ID)
+				albumData.DownloadCoverImageURL = thumbLink.Href
+			} else {
+				// If no 640 rendition, try 1280 rendition
+				renderLink, hasRendition := firstAsset.Asset.Links["/rels/rendition_type/1280"]
+				if hasRendition {
+					albumData.CoverImageURL = fmt.Sprintf("images/cover_%s.jpg", album.ID)
+					albumData.DownloadCoverImageURL = renderLink.Href
+				} else {
+					// If neither is available, log an error but don't crash
+					log.Printf("Warning: No suitable rendition found for cover image fallback in album %s", album.ID)
+					// Leave CoverImageURL empty to use the placeholder in the template
+				}
+			}
+		} else {
+			log.Printf("Warning: No assets available for cover image fallback in album %s", album.ID)
+			// Leave CoverImageURL empty to use the placeholder in the template
+		}
 	}
 
 	return albumData, nil
@@ -174,7 +195,7 @@ func (g *Generator) processAsset(albumAsset lightroom.AlbumAsset, albumID string
 	asset := albumAsset.Asset
 
 	if asset.Subtype != "image" {
-		log.Printf("Asset %s is not an image", asset.ID)
+		log.Printf("Asset is not an image: ID %s, type %s", asset.ID, asset.Subtype)
 		return Photo{}, false
 	}
 
