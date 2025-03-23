@@ -304,7 +304,7 @@ function initLightbox() {
     const photoCards = document.querySelectorAll('.photo-card');
     if (!photoCards.length) return;
 
-    // Check if lightbox element exists, if not create it
+    // Check if a lightbox element exists, if not, create it
     let lightbox = document.querySelector('.lightbox');
     if (!lightbox) {
         lightbox = createLightboxElement();
@@ -313,10 +313,6 @@ function initLightbox() {
 
     const lightboxImg = document.querySelector('.lightbox-img');
     const lightboxCaption = document.querySelector('.lightbox-caption');
-    const lightboxDate = document.querySelector('.lightbox-date');
-    const lightboxLocation = document.querySelector('.lightbox-location');
-    const lightboxMetadata = document.querySelector('.lightbox-metadata');
-    const lightboxCopyright = document.querySelector('.lightbox-copyright');
     const lightboxClose = document.querySelector('.lightbox-close');
     const lightboxPrev = document.querySelector('.lightbox-prev');
     const lightboxNext = document.querySelector('.lightbox-next');
@@ -351,7 +347,7 @@ function initLightbox() {
         prevImage.src = galleryData[prevIndex].imageUrl;
     }
 
-    // Open lightbox when clicking on a photo card
+    // Open the lightbox when clicking on a photo card
     photoCards.forEach(card => {
         card.addEventListener('click', function() {
             currentIndex = parseInt(card.dataset.index);
@@ -642,14 +638,6 @@ function initLightbox() {
             techSection.appendChild(metadataElement);
             detailsContainer.appendChild(techSection);
         }
-
-        // SECTION 3: Copyright information
-        if (photo.copyright && photo.copyright.trim() !== '') {
-            lightboxCopyright.textContent = photo.copyright;
-            lightboxCopyright.style.display = 'block';
-        } else {
-            lightboxCopyright.style.display = 'none';
-        }
     }
 }
 
@@ -679,7 +667,6 @@ function createLightboxElement() {
                 <div class="lightbox-date"></div>
                 <div class="lightbox-location"></div>
                 <div class="lightbox-metadata"></div>
-                <div class="lightbox-copyright"></div>
             </div>
         </div>
         <button class="lightbox-prev" aria-label="Previous image">
