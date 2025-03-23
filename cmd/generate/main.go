@@ -1,17 +1,21 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
-	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"time"
 
-	"github.com/joho/godotenv"
-
-	"lightroom-site/internal/api"
 	"lightroom-site/internal/config"
+	"lightroom-site/internal/fetcher"
 	"lightroom-site/internal/generator"
+	"lightroom-site/internal/lightroom"
+
+	"github.com/joho/godotenv"
+	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 )
 
 // Environment variable names
@@ -37,40 +41,27 @@ func getEnv(key, defaultValue string) string {
 }
 
 func main() {
-	// Load the.env file if it exists (before flag parsing)
+	zerolog.TimeFieldFormat = zerolog.TimeFormatUnix
+	log.Logger = log.Output(zerolog.ConsoleWriter{Out: os.Stderr})
+
+	// Load the .env file if it exists
 	if err := godotenv.Load(); err != nil {
-		// This is not a fatal error - .env file might not exist
-		log.Println("No .env file found or error loading it (continuing with environment variables and flags)")
+		log.Debug().Msg("No .env file found or error loading it (continuing with environment variables and flags)")
 	} else {
-		log.Println("Loaded configuration from .env file")
+		log.Debug().Msg("Loaded configuration from .env file")
 	}
 
-	// Define command-line flags with defaults from environment variables
-	bearerToken := flag.String("token", getEnv(EnvBearerToken, ""),
-		"Bearer token for authorization (env: "+EnvBearerToken+")")
+	// Define environment variables
+	bearerToken := getEnv(EnvBearerToken, "")
+	refreshToken := getEnv(EnvRefreshToken, "")
+	clientID := getEnv(EnvClientID, "")
+	clientSecret := getEnv(EnvClientSecret, "")
+	tokenExpiry := getEnv(EnvTokenExpiry, "")
+	outputDir := getEnv(EnvOutputDir, "site")
+	catalogID := getEnv(EnvCatalogID, "")
+	siteTitle := getEnv(EnvSiteTitle, "Photography Portfolio")
 
-	refreshToken := flag.String("refresh-token", getEnv(EnvRefreshToken, ""),
-		"OAuth2 refresh token (env: "+EnvRefreshToken+")")
-
-	clientID := flag.String("client-id", getEnv(EnvClientID, ""),
-		"OAuth2 client ID (env: "+EnvClientID+")")
-
-	clientSecret := flag.String("client-secret", getEnv(EnvClientSecret, ""),
-		"OAuth2 client secret (env: "+EnvClientSecret+")")
-
-	tokenExpiry := flag.String("token-expiry", getEnv(EnvTokenExpiry, ""),
-		"Token expiry time in RFC3339 format (env: "+EnvTokenExpiry+")")
-
-	outputDir := flag.String("output-dir", getEnv(EnvOutputDir, "site"),
-		"Output directory for the static site (env: "+EnvOutputDir+")")
-
-	catalogID := flag.String("catalog-id", getEnv(EnvCatalogID, ""),
-		"Lightroom catalog ID (optional) (env: "+EnvCatalogID+")")
-
-	siteTitle := flag.String("title", getEnv(EnvSiteTitle, "Photography Portfolio"),
-		"Title of the website (env: "+EnvSiteTitle+")")
-
-	// Handle boolean flag separately since env var needs to be parsed
+	// Flags
 	defaultForceRedownload := false
 	if os.Getenv(EnvForceDownload) == "true" || os.Getenv(EnvForceDownload) == "1" {
 		defaultForceRedownload = true
@@ -81,17 +72,17 @@ func main() {
 	flag.Parse()
 
 	// Validate required parameters
-	if *bearerToken == "" && (*refreshToken == "" || *clientID == "" || *clientSecret == "") {
-		log.Fatal("Either bearer token or a complete set of OAuth2 credentials (refresh token, client ID, and client secret) is required.")
+	if bearerToken == "" && (refreshToken == "" || clientID == "" || clientSecret == "") {
+		log.Fatal().Msg("Either bearer token or a complete set of OAuth2 credentials (refresh token, client ID, and client secret) is required.")
 	}
 
 	// Parse token expiry time if provided
 	var expiryTime time.Time
-	if *tokenExpiry != "" {
+	if tokenExpiry != "" {
 		var err error
-		expiryTime, err = time.Parse(time.RFC3339, *tokenExpiry)
+		expiryTime, err = time.Parse(time.RFC3339, tokenExpiry)
 		if err != nil {
-			log.Fatalf("Invalid token expiry time format: %v", err)
+			log.Fatal().Msgf("Invalid token expiry time format: %v", err)
 		}
 	} else {
 		// Default to a short expiry time to trigger a refresh on first use if not provided
@@ -99,43 +90,43 @@ func main() {
 	}
 
 	// Print configuration summary
-	log.Println("Configuration:")
-	if *bearerToken != "" {
-		log.Println("- Using bearer token:", maskString(*bearerToken))
+	log.Debug().Msg("Configuration:")
+	if bearerToken != "" {
+		log.Debug().Msgf("- Using bearer token: %s", maskString(bearerToken))
 	}
-	if *refreshToken != "" {
-		log.Println("- Using OAuth2 refresh flow")
-		log.Println("- Client ID:", maskString(*clientID))
-		log.Println("- Refresh Token:", maskString(*refreshToken))
+	if refreshToken != "" {
+		log.Debug().Msg("- Using OAuth2 refresh flow")
+		log.Debug().Msgf("- Client ID: %s", maskString(clientID))
+		log.Debug().Msgf("- Refresh Token: %s", maskString(refreshToken))
 	}
-	log.Println("- Output Directory:", *outputDir)
-	log.Println("- Site Title:", *siteTitle)
-	log.Println("- Force Redownload:", *forceRedownload)
+	log.Debug().Msgf("- Output Directory: %s", outputDir)
+	log.Debug().Msgf("- Site Title: %s", siteTitle)
+	log.Debug().Msgf("- Force Redownload: %v", *forceRedownload)
 
 	// Create config
 	cfg := config.Config{
-		BearerToken:     *bearerToken,
-		RefreshToken:    *refreshToken,
-		ClientID:        *clientID,
-		ClientSecret:    *clientSecret,
+		BearerToken:     bearerToken,
+		RefreshToken:    refreshToken,
+		ClientID:        clientID,
+		ClientSecret:    clientSecret,
 		TokenExpiry:     expiryTime,
-		OutputDir:       *outputDir,
-		CatalogID:       *catalogID,
-		SiteTitle:       *siteTitle,
+		OutputDir:       outputDir,
+		CatalogID:       catalogID,
+		SiteTitle:       siteTitle,
 		ForceRedownload: *forceRedownload,
 	}
 
 	// Try to load saved token information if using OAuth
 	if cfg.RefreshToken != "" {
 		tokenPath := filepath.Join(".token.json")
-		tokenInfo, err := api.LoadTokenInfo(tokenPath)
+		tokenInfo, err := lightroom.LoadTokenInfo(tokenPath)
 		if err == nil {
-			log.Println("Loaded saved token information")
+			log.Debug().Msg("Loaded saved token information")
 
-			// Only update if saved token is more recent or has a different refresh token
+			// Only update if the saved token is more recent or has a different refresh token
 			if tokenInfo.ExpiresAt.After(cfg.TokenExpiry) ||
 				(tokenInfo.RefreshToken != "" && tokenInfo.RefreshToken != cfg.RefreshToken) {
-				api.UpdateConfigWithToken(tokenInfo, &cfg)
+				lightroom.UpdateConfigWithToken(tokenInfo, &cfg)
 				log.Printf("Using saved token (expires: %s)", cfg.TokenExpiry.Format(time.RFC3339))
 			}
 		} else {
@@ -144,14 +135,45 @@ func main() {
 	}
 
 	// Create API client
-	client := api.NewClient(cfg)
+	hc := http.DefaultClient
+	lightroomConfig := lightroom.Config{
+		ClientID:     cfg.ClientID,
+		ClientSecret: cfg.ClientSecret,
+		RefreshToken: cfg.RefreshToken,
+		BearerToken:  cfg.BearerToken,
+		TokenExpiry:  cfg.TokenExpiry,
+	}
+	client := lightroom.NewClient(hc, lightroomConfig)
+
+	// Create an output file for the fetched data
+	outputFile, err := os.Create(filepath.Join("api-resp.json"))
+	if err != nil {
+		log.Fatal().Msgf("Error creating output file: %v", err)
+	}
+	defer outputFile.Close()
+
+	// Fetch data and write to the file
+	if err := fetcher.GetData(client, outputFile); err != nil {
+		log.Fatal().Msgf("Error fetching data: %v", err)
+	}
 
 	// Create generator
 	gen := generator.NewGenerator(client, cfg)
 
+	b, err := os.ReadFile("api-resp.json")
+	if err != nil {
+		log.Fatal().Msgf("Error reading fetched data: %v", err)
+	}
+
+	// Read the fetched data
+	var data fetcher.Data
+	if err := json.Unmarshal(b, &data); err != nil {
+		log.Fatal().Msgf("Error decoding fetched data: %v", err)
+	}
+
 	// Generate static site
-	if err := gen.Generate(); err != nil {
-		log.Fatalf("Error generating static site: %v", err)
+	if err := gen.Generate(data); err != nil {
+		log.Fatal().Msgf("Error generating static site: %v", err)
 	}
 }
 

@@ -1,12 +1,28 @@
 package generator
 
-import "lightroom-site/internal/api"
+import (
+	"lightroom-site/internal/lightroom"
+)
+
+type SiteData struct {
+	Title  string
+	Albums []AlbumData
+}
+
+type AlbumData struct {
+	ID                    string
+	Name                  string
+	URL                   string
+	CoverImageURL         string
+	DownloadCoverImageURL string
+	Photos                []Photo
+}
 
 type Photo struct {
 	ID           string
 	Title        string
 	CaptureDate  string
-	Location     *api.Location
+	Location     *lightroom.Location
 	ImageURL     string
 	ThumbnailURL string
 	Camera       string
@@ -16,17 +32,7 @@ type Photo struct {
 	ShutterSpeed string
 	FocalLength  string
 	Copyright    string
-}
 
-type AlbumData struct {
-	ID            string
-	Name          string
-	URL           string
-	CoverImageURL string
-	Photos        []Photo
-}
-
-type SiteData struct {
-	Title  string
-	Albums []AlbumData
+	DownloadImageURL     string
+	DownloadThumbnailURL string
 }

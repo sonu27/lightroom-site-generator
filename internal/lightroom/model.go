@@ -1,4 +1,8 @@
-package api
+package lightroom
+
+import "time"
+
+type HrefLinks map[string]Link
 
 // Catalog represents a Lightroom catalog
 type Catalog struct {
@@ -8,20 +12,20 @@ type Catalog struct {
 
 // AlbumsResponse represents the response from the albums endpoint
 type AlbumsResponse struct {
-	Base      string                 `json:"base"`
-	Resources []Album                `json:"resources"`
-	Links     map[string]interface{} `json:"links"`
+	Base      string    `json:"base"`
+	Resources []Album   `json:"resources"`
+	Links     HrefLinks `json:"links"`
 }
 
 // Album represents a Lightroom album
 type Album struct {
-	ID      string          `json:"id"`
-	Type    string          `json:"type"`
-	Subtype string          `json:"subtype"`
-	Created string          `json:"created"`
-	Updated string          `json:"updated"`
-	Links   map[string]Link `json:"links"`
-	Payload AlbumPayload    `json:"payload"`
+	ID      string       `json:"id"`
+	Type    string       `json:"type"`
+	Subtype string       `json:"subtype"`
+	Created time.Time    `json:"created"`
+	Updated time.Time    `json:"updated"`
+	Links   HrefLinks    `json:"links"`
+	Payload AlbumPayload `json:"payload"`
 }
 
 // Link represents a link in the API response
@@ -32,8 +36,8 @@ type Link struct {
 // AlbumPayload represents the payload of an album
 type AlbumPayload struct {
 	Name           string      `json:"name"`
-	UserUpdated    string      `json:"userUpdated"`
-	UserCreated    string      `json:"userCreated"`
+	UserUpdated    time.Time   `json:"userUpdated"`
+	UserCreated    time.Time   `json:"userCreated"`
 	AssetSortOrder string      `json:"assetSortOrder"`
 	Cover          *CoverAsset `json:"cover"`
 }
@@ -52,8 +56,8 @@ type AssetsResponse struct {
 
 // AlbumRef represents a reference to an album
 type AlbumRef struct {
-	ID    string          `json:"id"`
-	Links map[string]Link `json:"links"`
+	ID    string    `json:"id"`
+	Links HrefLinks `json:"links"`
 }
 
 // AlbumAsset represents an asset in an album
@@ -63,30 +67,30 @@ type AlbumAsset struct {
 	Created     string            `json:"created,omitempty"`
 	Updated     string            `json:"updated,omitempty"`
 	RevisionIDs []string          `json:"revision_ids,omitempty"`
-	Links       map[string]Link   `json:"links"`
+	Links       HrefLinks         `json:"links"`
 	Asset       Asset             `json:"asset"`
 	Payload     AlbumAssetPayload `json:"payload"`
 }
 
 // Asset represents a Lightroom asset
 type Asset struct {
-	ID      string          `json:"id"`
-	Type    string          `json:"type"`
-	Updated string          `json:"updated"`
-	Subtype string          `json:"subtype"`
-	Created string          `json:"created"`
-	Links   map[string]Link `json:"links"`
-	Payload AssetPayload    `json:"payload"`
+	ID      string       `json:"id"`
+	Type    string       `json:"type"`
+	Updated string       `json:"updated"`
+	Subtype string       `json:"subtype"`
+	Created string       `json:"created"`
+	Links   HrefLinks    `json:"links"`
+	Payload AssetPayload `json:"payload"`
 }
 
 // AssetPayload represents the payload of an asset
 type AssetPayload struct {
-	Develop      map[string]interface{} `json:"develop"`
-	UserUpdated  string                 `json:"userUpdated"`
-	XMP          XMP                    `json:"xmp"`
-	CaptureDate  string                 `json:"captureDate"`
-	Location     *Location              `json:"location"`
-	ImportSource map[string]interface{} `json:"importSource"`
+	Develop      map[string]any `json:"develop"`
+	UserUpdated  string         `json:"userUpdated"`
+	XMP          XMP            `json:"xmp"`
+	CaptureDate  string         `json:"captureDate"`
+	Location     *Location      `json:"location"`
+	ImportSource map[string]any `json:"importSource"`
 }
 
 // XMP represents the XMP metadata of an asset

@@ -1,19 +1,30 @@
 package generator
 
 import (
+	"bufio"
+	"encoding/json"
 	"fmt"
-	"log"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"lightroom-site/internal/api"
+	"github.com/rs/zerolog/log"
+
 	"lightroom-site/internal/config"
+	"lightroom-site/internal/fetcher"
+	"lightroom-site/internal/lightroom"
+
+	"golang.org/x/sync/errgroup"
 )
+
+type Getter interface {
+	GetImage(catalogID string, assetURL string, w io.Writer) error
+}
 
 // Generator handles the static site generation process
 type Generator struct {
-	client    *api.Client
+	client    Getter
 	config    config.Config
 	outputDir string
 	imagesDir string
@@ -21,7 +32,7 @@ type Generator struct {
 }
 
 // NewGenerator creates a new site generator
-func NewGenerator(client *api.Client, cfg config.Config) *Generator {
+func NewGenerator(client Getter, cfg config.Config) *Generator {
 	outputDir := cfg.OutputDir
 	imagesDir := filepath.Join(outputDir, "images")
 	staticDir := filepath.Join(outputDir, "static")
@@ -36,16 +47,8 @@ func NewGenerator(client *api.Client, cfg config.Config) *Generator {
 }
 
 // Generate performs the complete site generation process
-func (g *Generator) Generate() error {
-	// Create output directories
-	for _, dir := range []string{g.outputDir, g.imagesDir, g.staticDir} {
-		if err := os.MkdirAll(dir, 0755); err != nil {
-			return fmt.Errorf("creating directory %s: %w", dir, err)
-		}
-	}
-
-	// Fetch all the data from Lightroom API
-	siteData, err := g.fetchAllData()
+func (g *Generator) Generate(data fetcher.Data) error {
+	siteData, err := g.fetchAllData(data)
 	if err != nil {
 		return err
 	}
@@ -57,45 +60,60 @@ func (g *Generator) Generate() error {
 		albumData.URL = fmt.Sprintf("%s", FormatAlbumName(album.Name))
 	}
 
+	// Create output directories
+	for _, dir := range []string{g.outputDir, g.imagesDir, g.staticDir} {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return fmt.Errorf("creating directory %s: %w", dir, err)
+		}
+	}
+
+	if err := g.downloadAssets(siteData); err != nil {
+		return fmt.Errorf("downloading assets: %w", err)
+	}
+
 	// Generate HTML, CSS, and JavaScript files
 	if err := GenerateHTML(g.outputDir, siteData); err != nil {
 		return fmt.Errorf("generating HTML: %w", err)
 	}
 
-	log.Println("✅ Static site generated successfully in:", g.outputDir)
+	log.Info().Msgf("✅ Static site generated successfully in: %s", g.outputDir)
+
+	b, err := json.MarshalIndent(siteData, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshalling site data: %w", err)
+	}
+
+	outputFile, err := os.Create(filepath.Join("site-data.json"))
+	if err != nil {
+		log.Fatal().Msgf("Error creating output file: %v", err)
+	}
+	defer outputFile.Close()
+
+	_, err = outputFile.Write(b)
+	if err != nil {
+		log.Fatal().Msgf("Error writing site data to file: %v", err)
+	}
+
 	return nil
 }
 
 // fetchAllData fetches all required data from the Lightroom API
-func (g *Generator) fetchAllData() (SiteData, error) {
+func (g *Generator) fetchAllData(data fetcher.Data) (SiteData, error) {
+	g.config.CatalogID = data.CatalogID
+
 	// Create site data for template
 	siteData := SiteData{
 		Title:  g.config.SiteTitle,
 		Albums: []AlbumData{},
 	}
 
-	// Get catalog ID
-	catalogID, err := g.client.GetCatalogID()
-	if err != nil {
-		return siteData, fmt.Errorf("getting catalog ID: %w", err)
-	}
-	log.Printf("Using catalog ID: %s", catalogID)
-
-	// Get albums
-	albumsResponse, err := g.client.GetAlbums(catalogID)
-	if err != nil {
-		return siteData, fmt.Errorf("getting albums: %w", err)
-	}
-	log.Printf("Found %d resources in the albums response", len(albumsResponse.Resources))
-
 	// Process each album
-	for _, album := range albumsResponse.Resources {
-		// Skip any non-collection subtypes
-		if album.Subtype != "collection" {
+	for _, album := range data.Albums {
+		if album.Subtype != "collection" || len(album.Assets) == 0 {
 			continue
 		}
 
-		albumData, err := g.processAlbum(catalogID, album, albumsResponse.Base)
+		albumData, err := g.processAlbum(album)
 		if err != nil {
 			log.Printf("Error processing album %s: %v", album.ID, err)
 			continue
@@ -111,38 +129,18 @@ func (g *Generator) fetchAllData() (SiteData, error) {
 }
 
 // processAlbum processes a single album and all its assets
-func (g *Generator) processAlbum(catalogID string, album api.Album, albumsBase string) (AlbumData, error) {
-	log.Printf("Processing album: %s (%s)", album.Payload.Name, album.ID)
+func (g *Generator) processAlbum(album fetcher.Album) (AlbumData, error) {
+	log.Printf("Processing album: %s (%s)", album.Name, album.ID)
 
 	albumData := AlbumData{
 		ID:     album.ID,
-		Name:   album.Payload.Name,
+		Name:   album.Name,
 		Photos: []Photo{},
 	}
 
-	// Create an album directory
-	albumDir := filepath.Join(g.imagesDir, album.ID)
-	if err := os.MkdirAll(albumDir, 0755); err != nil {
-		return albumData, fmt.Errorf("creating album directory: %w", err)
-	}
-
-	// Get album assets
-	assetsResponse, err := g.client.GetAssets(catalogID, album.ID)
-	if err != nil {
-		return albumData, fmt.Errorf("getting assets: %w", err)
-	}
-	log.Printf("Found %d assets in album %s", len(assetsResponse.Resources), album.ID)
-
-	// Skip albums with no images
-	if len(assetsResponse.Resources) == 0 {
-		log.Printf("Skipping album %s because it has no images", album.ID)
-		return albumData, nil
-	}
-
-	// Process all assets in the album
 	var firstImageURL string
-	for i, albumAsset := range assetsResponse.Resources {
-		photo, processed := g.processAsset(albumAsset, assetsResponse.Base, albumDir, album.ID, i, len(assetsResponse.Resources))
+	for i, albumAsset := range album.Assets {
+		photo, processed := g.processAsset(albumAsset, album.ID)
 		if !processed {
 			continue
 		}
@@ -155,20 +153,28 @@ func (g *Generator) processAlbum(catalogID string, album api.Album, albumsBase s
 		albumData.Photos = append(albumData.Photos, photo)
 	}
 
-	// If we have images, handle the cover image
-	if len(albumData.Photos) > 0 {
-		albumData.CoverImageURL = g.processCoverImage(album, albumsBase, firstImageURL)
+	// Download the cover image if available
+	coverLink, hasCover := album.Links["/rels/rendition_type/640"]
+	if hasCover {
+		albumData.CoverImageURL = fmt.Sprintf("images/cover_%s.jpg", album.ID)
+		albumData.DownloadCoverImageURL = coverLink.Href
+	} else {
+		// No cover image, use the first image
+		// todo: test
+		log.Printf("No cover image for album %s, using first image instead", album.ID)
+
+		albumData.CoverImageURL = firstImageURL
 	}
 
 	return albumData, nil
 }
 
 // processAsset processes a single asset in an album
-func (g *Generator) processAsset(albumAsset api.AlbumAsset, assetsBase, albumDir, albumID string, index, totalAssets int) (Photo, bool) {
+func (g *Generator) processAsset(albumAsset lightroom.AlbumAsset, albumID string) (Photo, bool) {
 	asset := albumAsset.Asset
 
-	// Only process image assets
 	if asset.Subtype != "image" {
+		log.Printf("Asset %s is not an image", asset.ID)
 		return Photo{}, false
 	}
 
@@ -207,80 +213,75 @@ func (g *Generator) processAsset(albumAsset api.AlbumAsset, assetsBase, albumDir
 
 	// Create photo data
 	photo := Photo{
-		ID:           asset.ID,
-		Title:        asset.Payload.XMP.DC.Title,
-		CaptureDate:  FormatCaptureDate(asset.Payload.CaptureDate),
-		Location:     asset.Payload.Location,
-		Camera:       camera,
-		Lens:         asset.Payload.XMP.Aux.Lens,
-		ISO:          asset.Payload.XMP.EXIF.ISOSpeedRatings,
-		Aperture:     aperture,
-		ShutterSpeed: shutterSpeed,
-		FocalLength:  focalLength,
-		Copyright:    asset.Payload.XMP.DC.Rights,
+		ID:               asset.ID,
+		Title:            asset.Payload.XMP.DC.Title,
+		CaptureDate:      FormatCaptureDate(asset.Payload.CaptureDate),
+		Location:         asset.Payload.Location,
+		ImageURL:         fmt.Sprintf("images/%s/%s.jpg", albumID, asset.ID),
+		ThumbnailURL:     fmt.Sprintf("images/%s/thumb_%s.jpg", albumID, asset.ID),
+		Camera:           camera,
+		Lens:             asset.Payload.XMP.Aux.Lens,
+		ISO:              asset.Payload.XMP.EXIF.ISOSpeedRatings,
+		Aperture:         aperture,
+		ShutterSpeed:     shutterSpeed,
+		FocalLength:      focalLength,
+		Copyright:        asset.Payload.XMP.DC.Rights,
+		DownloadImageURL: renderLink.Href,
 	}
 
-	// Download image rendition
-	imageURL := fmt.Sprintf("%s%s", assetsBase, renderLink.Href)
-	imagePath := filepath.Join(albumDir, fmt.Sprintf("%s.jpg", asset.ID))
-
-	log.Printf("Processing image %d/%d for album %s", index+1, totalAssets, albumID)
-	downloaded, err := g.client.DownloadImage(imageURL, imagePath)
-	if err != nil {
-		log.Printf("Failed to download image: %v", err)
-		return Photo{}, false
-	}
-
-	if downloaded {
-		log.Printf("Downloaded new image: %s", imagePath)
-	} else {
-		log.Printf("Using existing image: %s", imagePath)
-	}
-
-	photo.ImageURL = fmt.Sprintf("images/%s/%s.jpg", albumID, asset.ID)
-
-	// Download thumbnail
 	thumbLink, hasThumb := asset.Links["/rels/rendition_type/640"]
 	if hasThumb {
-		thumbURL := fmt.Sprintf("%s%s", assetsBase, thumbLink.Href)
-		thumbPath := filepath.Join(albumDir, fmt.Sprintf("thumb_%s.jpg", asset.ID))
-
-		downloaded, err := g.client.DownloadImage(thumbURL, thumbPath)
-		if err != nil {
-			log.Printf("Failed to download thumbnail: %v", err)
-			photo.ThumbnailURL = photo.ImageURL
-		} else {
-			if downloaded {
-				log.Printf("Downloaded new thumbnail: %s", thumbPath)
-			} else {
-				log.Printf("Using existing thumbnail: %s", thumbPath)
-			}
-			photo.ThumbnailURL = fmt.Sprintf("images/%s/thumb_%s.jpg", albumID, asset.ID)
-		}
-	} else {
-		photo.ThumbnailURL = photo.ImageURL
+		photo.DownloadThumbnailURL = thumbLink.Href
 	}
 
 	return photo, true
 }
 
-// processCoverImage downloads or gets the URL for the album cover image
-func (g *Generator) processCoverImage(album api.Album, albumsBase, firstImageURL string) string {
-	// Download the cover image if available
-	coverLink, hasCover := album.Links["/rels/rendition_type/640"]
-	if album.Payload.Cover != nil && hasCover {
-		coverURL := fmt.Sprintf("%s%s", albumsBase, coverLink.Href)
-		coverPath := filepath.Join(g.imagesDir, fmt.Sprintf("cover_%s.jpg", album.ID))
-
-		log.Printf("Downloading cover image for album %s", album.ID)
-		if _, err := g.client.DownloadImage(coverURL, coverPath); err != nil {
-			log.Printf("Failed to download cover image, using first image instead: %v", err)
-			return firstImageURL
+func (g *Generator) downloadAssets(data SiteData) error {
+	for _, album := range data.Albums {
+		// Create an album directory
+		albumDir := filepath.Join(g.imagesDir, album.ID)
+		if err := os.MkdirAll(albumDir, 0755); err != nil {
+			return fmt.Errorf("creating album directory: %w", err)
 		}
-		return fmt.Sprintf("images/cover_%s.jpg", album.ID)
+
+		var eg errgroup.Group
+
+		eg.Go(func() error {
+			// Download cover image
+			return g.download(filepath.Join(g.imagesDir, fmt.Sprintf("cover_%s.jpg", album.ID)), album.DownloadCoverImageURL)
+		})
+
+		// Download each photo
+		for _, photo := range album.Photos {
+			eg.Go(func() error {
+				// Download image
+				return g.download(filepath.Join(albumDir, fmt.Sprintf("%s.jpg", photo.ID)), photo.DownloadImageURL)
+			})
+
+			eg.Go(func() error {
+				// Download thumbnail
+				return g.download(filepath.Join(albumDir, fmt.Sprintf("thumb_%s.jpg", photo.ID)), photo.DownloadThumbnailURL)
+			})
+		}
+		err := eg.Wait()
+		if err != nil {
+			return err
+		}
 	}
 
-	// No cover image, use the first image
-	log.Printf("No cover image for album %s, using first image instead", album.ID)
-	return firstImageURL
+	return nil
+}
+
+func (g *Generator) download(dest string, assetURL string) error {
+	f, err := os.Create(dest)
+	if err != nil {
+		log.Fatal().Msgf("Failed to create image file: %v", err)
+	}
+	defer f.Close()
+
+	w := bufio.NewWriter(f)
+	defer w.Flush()
+
+	return g.client.GetImage(g.config.CatalogID, assetURL, w)
 }

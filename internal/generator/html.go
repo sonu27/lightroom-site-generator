@@ -54,7 +54,7 @@ func copyFile(dst string, src string, info os.FileInfo) error {
 
 // GenerateHTML generates all HTML, CSS, and JS files for the static site
 func GenerateHTML(outputDir string, siteData SiteData) error {
-	// Copy CSS and JS files from view to output static directory
+	// Copy CSS and JS files from view to the output static directory
 	staticDir := filepath.Join(outputDir, "static")
 
 	if err := CopyDir(staticDir, filepath.Join("internal", "view", "static")); err != nil {
