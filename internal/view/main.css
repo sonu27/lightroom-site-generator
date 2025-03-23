@@ -265,6 +265,7 @@ img {
     font-size: 13px;
     color: var(--text-secondary);
     margin-top: 4px;
+    line-height: 1em;
 }
 
 /* Footer */
@@ -325,7 +326,7 @@ footer {
     .nav-container.active {
         display: block;
     }
-    
+
     /* Item width will be handled dynamically by JS */
 }
 
@@ -337,7 +338,7 @@ footer {
     .album-count, .photo-meta {
         font-size: 12px;
     }
-    
+
     /* Item width will be handled dynamically by JS */
 }
 

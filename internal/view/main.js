@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initAdvancedMasonry();
 });
 
-// Add resize event listener for immediate layout updates
+// Add a resize event listener for immediate layout updates
 window.addEventListener('resize', function() {
     if (window.masonryInstances) {
         window.masonryInstances.forEach(function(instance) {
@@ -20,7 +20,7 @@ function initThemeToggle() {
     const themeToggle = document.querySelector('.theme-toggle');
     if (!themeToggle) return;
 
-    // Set initial theme based on user preference or default to light
+    // Set the initial theme based on user preference or default to light
     const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
     const currentTheme = localStorage.getItem('theme');
 
@@ -133,7 +133,7 @@ function initAdvancedMasonry() {
     // Initialize masonry for any grid found on the page
     const photoGrid = document.querySelector('.photo-grid');
     const albumGrid = document.querySelector('.albums-grid');
-    
+
     if (photoGrid) {
         new MasonryGallery(photoGrid, '.photo-card', {
             itemWidth: 280,
@@ -141,7 +141,7 @@ function initAdvancedMasonry() {
             animateFirstLayout: true
         });
     }
-    
+
     if (albumGrid) {
         new MasonryGallery(albumGrid, '.album-card', {
             itemWidth: 280,
@@ -157,7 +157,7 @@ class MasonryGallery {
         this.container = container;
         this.itemSelector = itemSelector;
         this.items = Array.from(container.querySelectorAll(itemSelector));
-        
+
         // Configuration options with defaults
         this.options = {
             itemWidth: options.itemWidth || 280,
@@ -171,34 +171,34 @@ class MasonryGallery {
                 { width: 480, columns: 1, itemWidth: '100%', gapSize: 15 }
             ]
         };
-        
+
         // Column heights array - tracks the current height of each column
         this.columnHeights = [];
-        
+
         // Store instance in global array for resize handling
         if (!window.masonryInstances) {
             window.masonryInstances = [];
         }
         window.masonryInstances.push(this);
-        
+
         // Initialize
         this.init();
     }
-    
+
     init() {
         // Set container style
         this.container.style.position = 'relative';
-        
+
         // Load all images before layout
         this.loadAllImages().then(() => {
             // Initial layout
             this.layout();
-            
+
             // Recalculate on window resize (debounced for performance)
             window.addEventListener('resize', this.debounce(() => {
                 this.layout();
             }, 100));
-            
+
             // Add visibility class with staggered delay for animation
             if (this.options.animateFirstLayout) {
                 this.items.forEach((item, index) => {
@@ -211,40 +211,40 @@ class MasonryGallery {
             }
         });
     }
-    
+
     // Load all images to get proper dimensions
     loadAllImages() {
         const imagePromises = [];
-        
+
         this.items.forEach(item => {
             const img = item.querySelector('img');
             if (img) {
                 if (img.complete) {
-                    // Already loaded
-                    return;
+                    // Already loaded - create a resolved promise for this image
+                    imagePromises.push(Promise.resolve());
+                } else {
+                    // Create promise for image loading
+                    const promise = new Promise(resolve => {
+                        img.onload = resolve;
+                        img.onerror = resolve; // Resolve even on error to continue
+                    });
+
+                    imagePromises.push(promise);
                 }
-                
-                // Create promise for image loading
-                const promise = new Promise(resolve => {
-                    img.onload = resolve;
-                    img.onerror = resolve; // Resolve even on error to continue
-                });
-                
-                imagePromises.push(promise);
             }
         });
-        
+
         return Promise.all(imagePromises);
     }
-    
-    // Calculate number of columns based on container width and options
+
+    // Calculate the number of columns based on container width and options
     calculateColumns() {
         const containerWidth = this.container.clientWidth;
-        
+
         // Apply responsive breakpoints if applicable (from smallest to largest)
         // Sort breakpoints in descending order to apply the smallest matching one
         const sortedBreakpoints = [...this.options.responsiveBreakpoints].sort((a, b) => b.width - a.width);
-        
+
         for (const breakpoint of sortedBreakpoints) {
             if (window.innerWidth <= breakpoint.width) {
                 if (breakpoint.columns) this.options.columns = breakpoint.columns;
@@ -252,7 +252,7 @@ class MasonryGallery {
                 if (breakpoint.gapSize) this.options.gapSize = breakpoint.gapSize;
             }
         }
-        
+
         // Calculate columns
         let columns;
         if (this.options.columns === 'auto') {
@@ -265,58 +265,58 @@ class MasonryGallery {
         } else {
             columns = this.options.columns;
         }
-        
+
         // Ensure minimum of 1 column
         return Math.max(1, columns);
     }
-    
+
     // Calculate item width based on container and column count
     calculateItemWidth(columns) {
         const containerWidth = this.container.clientWidth;
-        
+
         // Check if itemWidth is specified as a percentage (for single column mobile view)
         if (typeof this.options.itemWidth === 'string' && this.options.itemWidth.includes('%')) {
             return containerWidth;
         }
-        
+
         // Calculate width accounting for gaps
         const availableWidth = containerWidth - (this.options.gapSize * (columns - 1));
         return availableWidth / columns;
     }
-    
+
     // Main layout function - positions all items in the optimal arrangement
     layout() {
         const columns = this.calculateColumns();
         const itemWidth = this.calculateItemWidth(columns);
-        
+
         // Reset column heights
         this.columnHeights = Array(columns).fill(0);
-        
+
         // Position each item
         this.items.forEach(item => {
             // Set item width
             item.style.width = `${itemWidth}px`;
-            
+
             // Find the shortest column
             const shortestColumnIndex = this.columnHeights.indexOf(Math.min(...this.columnHeights));
-            
+
             // Calculate position
             const x = shortestColumnIndex * (itemWidth + this.options.gapSize);
             const y = this.columnHeights[shortestColumnIndex];
-            
+
             // Position the item
             item.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-            
+
             // Update column height with this item's height
             // We need to add a small amount to account for the title and metadata
             const extraHeight = 50; // Approximate height for title + metadata
             this.columnHeights[shortestColumnIndex] += item.querySelector('.photo-image, .album-image').offsetHeight + extraHeight + this.options.gapSize;
         });
-        
+
         // Set container height to the height of the tallest column
         this.container.style.height = `${Math.max(...this.columnHeights)}px`;
     }
-    
+
     // Debounce helper for resize events
     debounce(func, wait) {
         let timeout;
@@ -532,7 +532,7 @@ function initLightbox() {
         lightboxImg.src = photo.imageUrl;
         lightboxImg.alt = photo.title || 'Photo ' + (index + 1);
 
-        // When image is loaded, hide loading indicator
+        // When the image is loaded, hide the loading indicator
         lightboxImg.onload = function() {
             if (lightboxLoading) lightboxLoading.classList.remove('active');
         };

@@ -62,7 +62,7 @@ func (c *Client) refreshToken() error {
 		return fmt.Errorf("missing OAuth credentials (refresh_token, client_id, or client_secret)")
 	}
 
-	// Prepare request body
+	// Prepare the request body
 	data := url.Values{}
 	data.Set("grant_type", "refresh_token")
 	data.Set("refresh_token", c.config.RefreshToken)

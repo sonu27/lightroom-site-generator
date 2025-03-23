@@ -37,7 +37,7 @@ func getEnv(key, defaultValue string) string {
 }
 
 func main() {
-	// Load .env file if it exists (before flag parsing)
+	// Load the.env file if it exists (before flag parsing)
 	if err := godotenv.Load(); err != nil {
 		// This is not a fatal error - .env file might not exist
 		log.Println("No .env file found or error loading it (continuing with environment variables and flags)")
