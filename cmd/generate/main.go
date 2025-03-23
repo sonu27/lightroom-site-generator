@@ -135,7 +135,16 @@ func main() {
 	}
 
 	// Create API client
-	hc := http.DefaultClient
+	hc := &http.Client{
+		Timeout: 30 * time.Second,
+		Transport: &http.Transport{
+			MaxIdleConns:        100,
+			MaxIdleConnsPerHost: 20,
+			IdleConnTimeout:     90 * time.Second,
+			TLSHandshakeTimeout: 10 * time.Second,
+			DisableCompression:  false,
+		},
+	}
 	lightroomConfig := lightroom.Config{
 		ClientID:     cfg.ClientID,
 		ClientSecret: cfg.ClientSecret,

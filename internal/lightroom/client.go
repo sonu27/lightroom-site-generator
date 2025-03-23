@@ -1,6 +1,7 @@
 package lightroom
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
+	"golang.org/x/time/rate"
 )
 
 const (
@@ -17,17 +19,6 @@ const (
 	defaultScope         = "openid,lr_partner_apis,AdobeID,offline_access"
 	tokenExpiryThreshold = 5 * time.Minute // Refresh token if it expires within 5 minutes
 )
-
-func NewClient(hc *http.Client, config Config) *Client {
-	if config.BaseURL == "" {
-		config.BaseURL = baseURL
-	}
-
-	return &Client{
-		hc:     hc,
-		config: config,
-	}
-}
 
 type Config struct {
 	BaseURL   string
@@ -41,8 +32,21 @@ type Config struct {
 }
 
 type Client struct {
-	hc     *http.Client
-	config Config
+	hc      *http.Client
+	config  Config
+	limiter *rate.Limiter
+}
+
+func NewClient(hc *http.Client, config Config) *Client {
+	if config.BaseURL == "" {
+		config.BaseURL = baseURL
+	}
+
+	return &Client{
+		hc:      hc,
+		config:  config,
+		limiter: rate.NewLimiter(rate.Limit(100), 3),
+	}
 }
 
 // Get performs a GET request to the given URL with the required headers
@@ -51,6 +55,10 @@ func (c *Client) Get(url string) ([]byte, error) {
 }
 
 func (c *Client) GetImage(catalogID string, assetURL string, w io.Writer) error {
+	if err := c.limiter.Wait(context.Background()); err != nil {
+		return fmt.Errorf("rate limiter wait: %w", err)
+	}
+
 	url := fmt.Sprintf("%s/catalogs/%s/%s", c.config.BaseURL, catalogID, assetURL)
 
 	log.Debug().Str("url", url).Msg("Downloading image")
@@ -83,6 +91,10 @@ func (c *Client) GetImage(catalogID string, assetURL string, w io.Writer) error 
 
 // GetWithRetry performs a GET request with optional token refresh and retry
 func (c *Client) getWithRetry(url string, allowRetry bool) ([]byte, error) {
+	if err := c.limiter.Wait(context.Background()); err != nil {
+		return nil, fmt.Errorf("rate limiter wait: %w", err)
+	}
+
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating request: %w", err)

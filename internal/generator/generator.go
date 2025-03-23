@@ -119,7 +119,7 @@ func (g *Generator) fetchAllData(data fetcher.Data) (SiteData, error) {
 			continue
 		}
 
-		// Only add album if it has photos
+		// Only add an album if it has photos
 		if len(albumData.Photos) > 0 {
 			siteData.Albums = append(siteData.Albums, albumData)
 		}
@@ -138,16 +138,16 @@ func (g *Generator) processAlbum(album fetcher.Album) (AlbumData, error) {
 		Photos: []Photo{},
 	}
 
-	var firstImageURL string
-	for i, albumAsset := range album.Assets {
+	var firstAsset *lightroom.AlbumAsset
+	for _, albumAsset := range album.Assets {
 		photo, processed := g.processAsset(albumAsset, album.ID)
 		if !processed {
 			continue
 		}
 
 		// Store the first valid image URL for potential cover usage
-		if i == 0 {
-			firstImageURL = photo.ImageURL
+		if firstAsset == nil {
+			firstAsset = &albumAsset
 		}
 
 		albumData.Photos = append(albumData.Photos, photo)
@@ -163,7 +163,7 @@ func (g *Generator) processAlbum(album fetcher.Album) (AlbumData, error) {
 		// todo: test
 		log.Printf("No cover image for album %s, using first image instead", album.ID)
 
-		albumData.CoverImageURL = firstImageURL
+		albumData.CoverImageURL = firstAsset.Asset.Links["/rels/rendition_type/640"].Href
 	}
 
 	return albumData, nil
