@@ -2,7 +2,6 @@ document.addEventListener('DOMContentLoaded', function() {
     initThemeToggle();
     initMobileMenu();
     initLightbox();
-    initNavLinks();
     initAdvancedMasonry();
 });
 
@@ -94,37 +93,6 @@ function initMobileMenu() {
 
     menuToggle.addEventListener('click', () => {
         navContainer.classList.toggle('active');
-    });
-}
-
-// Navigation links
-function initNavLinks() {
-    const navLinks = document.querySelectorAll('.nav-link');
-    const aboutSection = document.getElementById('about');
-    const contactSection = document.getElementById('contact');
-
-    navLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-            if (this.getAttribute('href') === '#about') {
-                e.preventDefault();
-                if (aboutSection) {
-                    aboutSection.style.display = 'block';
-                    contactSection.style.display = 'none';
-
-                    // Scroll to about section
-                    aboutSection.scrollIntoView({ behavior: 'smooth' });
-                }
-            } else if (this.getAttribute('href') === '#contact') {
-                e.preventDefault();
-                if (contactSection) {
-                    contactSection.style.display = 'block';
-                    aboutSection.style.display = 'none';
-
-                    // Scroll to contact section
-                    contactSection.scrollIntoView({ behavior: 'smooth' });
-                }
-            }
-        });
     });
 }
 

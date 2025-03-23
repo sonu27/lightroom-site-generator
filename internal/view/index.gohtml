@@ -15,7 +15,7 @@
                 <a href="{{ $album.URL }}">
                     <div class="album-image">
                         {{- if $album.CoverImageURL -}}
-                            <img src="{{ $album.CoverImageURL }}" alt="{{ $album.Name }}" loading="lazy" onload="detectAlbumAspectRatio(this)">
+                            <img src="{{ $album.CoverImageURL }}" alt="{{ $album.Name }}" loading="lazy">
                         {{- else -}}
                             <div class="placeholder-image">{{ $album.Name }}</div>
                         {{- end -}}

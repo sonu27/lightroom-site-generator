@@ -120,7 +120,7 @@ func (g *Generator) processAlbum(catalogID string, album api.Album, albumsBase s
 		Photos: []Photo{},
 	}
 
-	// Create album directory
+	// Create an album directory
 	albumDir := filepath.Join(g.imagesDir, album.ID)
 	if err := os.MkdirAll(albumDir, 0755); err != nil {
 		return albumData, fmt.Errorf("creating album directory: %w", err)

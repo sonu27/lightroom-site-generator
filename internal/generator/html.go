@@ -2,27 +2,63 @@ package generator
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
 	"lightroom-site/internal/view"
 )
 
+// CopyDir copies a whole directory recursively
+func CopyDir(dst string, src string) error {
+	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+
+		relPath, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+
+		dstPath := filepath.Join(dst, relPath)
+
+		if info.IsDir() {
+			return os.MkdirAll(dstPath, info.Mode())
+		}
+
+		return copyFile(dstPath, path, info)
+	})
+}
+
+// copyFile copies a single file from src to dst
+func copyFile(dst string, src string, info os.FileInfo) error {
+	srcFile, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer srcFile.Close()
+
+	dstFile, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer dstFile.Close()
+
+	if _, err := io.Copy(dstFile, srcFile); err != nil {
+		return err
+	}
+
+	return os.Chmod(dst, info.Mode())
+}
+
 // GenerateHTML generates all HTML, CSS, and JS files for the static site
 func GenerateHTML(outputDir string, siteData SiteData) error {
 	// Copy CSS and JS files from view to output static directory
 	staticDir := filepath.Join(outputDir, "static")
-	files := []string{"main.css", "lightbox.css", "main.js"}
 
-	for _, fileName := range files {
-		content, err := os.ReadFile(filepath.Join("internal", "view", fileName))
-		if err != nil {
-			return fmt.Errorf("reading file %s: %w", fileName, err)
-		}
-
-		if err := os.WriteFile(filepath.Join(staticDir, fileName), content, 0644); err != nil {
-			return fmt.Errorf("writing file %s: %w", fileName, err)
-		}
+	if err := CopyDir(staticDir, filepath.Join("internal", "view", "static")); err != nil {
+		return fmt.Errorf("copying static files: %w", err)
 	}
 
 	// Generate index.html
