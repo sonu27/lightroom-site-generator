@@ -148,7 +148,7 @@ type Location struct {
 
 // AlbumAssetPayload represents the payload of an album asset
 type AlbumAssetPayload struct {
-	Order       string `json:"order"`
-	UserCreated string `json:"userCreated"`
-	UserUpdated string `json:"userUpdated"`
+	Order       string    `json:"order"`
+	UserCreated time.Time `json:"userCreated"`
+	UserUpdated time.Time `json:"userUpdated"`
 }

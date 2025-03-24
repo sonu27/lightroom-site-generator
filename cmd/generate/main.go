@@ -120,7 +120,9 @@ func main() {
 	if cfg.RefreshToken != "" {
 		tokenPath := filepath.Join(".token.json")
 		tokenInfo, err := lightroom.LoadTokenInfo(tokenPath)
-		if err == nil {
+		if err != nil {
+			log.Printf("No saved token found or error loading token: %v", err)
+		} else {
 			log.Debug().Msg("Loaded saved token information")
 
 			// Only update if the saved token is more recent or has a different refresh token
@@ -129,8 +131,6 @@ func main() {
 				lightroom.UpdateConfigWithToken(tokenInfo, &cfg)
 				log.Printf("Using saved token (expires: %s)", cfg.TokenExpiry.Format(time.RFC3339))
 			}
-		} else {
-			log.Printf("No saved token found or error loading token: %v", err)
 		}
 	}
 
@@ -153,6 +153,9 @@ func main() {
 		TokenExpiry:  cfg.TokenExpiry,
 	}
 	client := lightroom.NewClient(hc, lightroomConfig)
+	if err := client.RefreshToken(); err != nil {
+		log.Fatal().Msgf("Error refreshing token: %v", err)
+	}
 
 	// Create an output file for the fetched data
 	outputFile, err := os.Create(filepath.Join("api-resp.json"))

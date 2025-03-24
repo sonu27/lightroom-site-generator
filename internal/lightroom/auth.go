@@ -19,7 +19,7 @@ import (
 type TokenResponse struct {
 	AccessToken  string `json:"access_token"`
 	RefreshToken string `json:"refresh_token"`
-	ExpiresIn    int    `json:"expires_in"` // In seconds
+	ExpiresIn    int    `json:"expires_in"` // In milliseconds
 	TokenType    string `json:"token_type"`
 }
 
@@ -96,7 +96,7 @@ func (c *Client) UpdateClientWithRefreshedToken(tokenResp TokenResponse) {
 	if tokenResp.RefreshToken != "" {
 		c.config.RefreshToken = tokenResp.RefreshToken
 	}
-	c.config.TokenExpiry = time.Now().Add(time.Duration(tokenResp.ExpiresIn) * time.Second)
+	c.config.TokenExpiry = time.Now().Add(time.Duration(tokenResp.ExpiresIn) * time.Millisecond)
 
 	// Save the updated token info
 	c.SaveTokenAfterRefresh()
@@ -116,8 +116,8 @@ func (c *Client) SaveTokenAfterRefresh() {
 	}
 }
 
-// refreshToken gets a new access token using the refresh token
-func (c *Client) refreshToken() error {
+// RefreshToken gets a new access token using the refresh token
+func (c *Client) RefreshToken() error {
 	if c.config.RefreshToken == "" || c.config.ClientID == "" || c.config.ClientSecret == "" {
 		return fmt.Errorf("missing OAuth credentials (refresh_token, client_id, or client_secret)")
 	}

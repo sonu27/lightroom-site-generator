@@ -17,12 +17,11 @@ const (
 	tokenEndpoint        = "https://ims-na1.adobelogin.com/ims/token"
 	authEndpoint         = "https://ims-na1.adobelogin.com/ims/authorize"
 	defaultScope         = "openid,lr_partner_apis,AdobeID,offline_access"
-	tokenExpiryThreshold = 5 * time.Minute // Refresh token if it expires within 5 minutes
+	tokenExpiryThreshold = time.Minute * 10
 )
 
 type Config struct {
-	BaseURL   string
-	CatalogID string
+	BaseURL string
 
 	ClientID     string
 	ClientSecret string
@@ -45,7 +44,7 @@ func NewClient(hc *http.Client, config Config) *Client {
 	return &Client{
 		hc:      hc,
 		config:  config,
-		limiter: rate.NewLimiter(rate.Limit(100), 3),
+		limiter: rate.NewLimiter(rate.Limit(75), 5),
 	}
 }
 
@@ -115,7 +114,7 @@ func (c *Client) getWithRetry(url string, allowRetry bool) ([]byte, error) {
 	if resp.StatusCode == http.StatusUnauthorized && allowRetry {
 		fmt.Println("Received 401 Unauthorized response, attempting token refresh")
 
-		if err := c.refreshToken(); err != nil {
+		if err := c.RefreshToken(); err != nil {
 			return nil, fmt.Errorf("token refresh after 401 failed: %w", err)
 		}
 

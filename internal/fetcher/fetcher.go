@@ -25,6 +25,7 @@ type Album struct {
 	CoverID string                 `json:"coverId"`
 	Assets  []lightroom.AlbumAsset `json:"assets"`
 	Links   lightroom.HrefLinks    `json:"links"`
+	Sort    string                 `json:"sort"`
 }
 
 func GetData(api *lightroom.Client, w io.Writer) error {
@@ -51,6 +52,7 @@ func GetData(api *lightroom.Client, w io.Writer) error {
 			Updated: album.Payload.UserUpdated,
 			Subtype: album.Subtype,
 			Links:   album.Links,
+			Sort:    album.Payload.AssetSortOrder,
 		}
 
 		if album.Payload.Cover != nil {
@@ -82,6 +84,22 @@ func GetData(api *lightroom.Client, w io.Writer) error {
 	}
 	wg.Wait()
 
+	// sort assets
+	for i := range d.Albums {
+		switch d.Albums[i].Sort {
+		case "customAsc", "customDesc":
+			sort.Slice(d.Albums[i].Assets, func(j, k int) bool {
+				return d.Albums[i].Assets[j].Payload.Order < d.Albums[i].Assets[k].Payload.Order
+			})
+		case "captureDateAsc", "captureDateDesc":
+			sort.Slice(d.Albums[i].Assets, func(j, k int) bool {
+				a := fixDate(d.Albums[i].Assets[j].Asset.Payload.CaptureDate)
+				b := fixDate(d.Albums[i].Assets[k].Asset.Payload.CaptureDate)
+				return a.After(b)
+			})
+		}
+	}
+
 	jsonData, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
 		return err
@@ -93,4 +111,20 @@ func GetData(api *lightroom.Client, w io.Writer) error {
 	}
 
 	return nil
+}
+
+func fixDate(dt string) time.Time {
+	if dt == "" {
+		return time.Time{}
+	}
+
+	t, err := time.Parse(time.RFC3339, dt)
+	if err != nil {
+		t, err = time.Parse("2006-01-02T15:04:05", dt)
+		if err != nil {
+			return time.Time{}
+		}
+	}
+
+	return t
 }
