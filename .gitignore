@@ -1,4 +1,5 @@
 /.idea
 /.env
-/site
-.token.json
+/.token.json
+/api-resp.json
+/site-data.json

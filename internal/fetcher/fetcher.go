@@ -41,6 +41,8 @@ func GetData(api *lightroom.Client, w io.Writer) error {
 		return err
 	}
 
+	d.Albums = make([]Album, 0, len(albumResp.Resources))
+
 	for _, album := range albumResp.Resources {
 		a := Album{
 			ID:      album.ID,

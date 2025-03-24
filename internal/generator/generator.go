@@ -295,6 +295,12 @@ func (g *Generator) downloadAssets(data SiteData) error {
 }
 
 func (g *Generator) download(dest string, assetURL string) error {
+	// Skip download if the file already exists
+	if _, err := os.Stat(dest); err == nil {
+		log.Printf("File already exists, skipping download: %s", dest)
+		return nil
+	}
+
 	f, err := os.Create(dest)
 	if err != nil {
 		log.Fatal().Msgf("Failed to create image file: %v", err)
