@@ -13,7 +13,7 @@
             {{- range $index, $photo := .Photos }}
             <div class="photo-card" data-index="{{ $index }}">
                 <div class="photo-image">
-                    <img src="{{ $photo.ThumbnailURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" loading="lazy">
+                    <img src="{{ $photo.ThumbnailURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" width="{{ $photo.Width }}" height="{{ $photo.Height }}" loading="lazy">
                 </div>
                 {{- if $photo.Title }}
                 <h3 class="photo-title">{{ $photo.Title }}</h3>

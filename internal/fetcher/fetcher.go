@@ -12,8 +12,9 @@ import (
 )
 
 type Data struct {
-	CatalogID string  `json:"catalogId"`
-	Albums    []Album `json:"albums"`
+	CatalogID string                          `json:"catalogId"`
+	Albums    []Album                         `json:"albums"`
+	Assets    map[string]lightroom.AlbumAsset `json:"assets"`
 }
 
 type Album struct {
@@ -29,20 +30,21 @@ type Album struct {
 }
 
 func GetData(api *lightroom.Client, w io.Writer) error {
-	var d Data
-
 	catalogID, err := api.GetCatalogID()
 	if err != nil {
 		return err
 	}
-	d.CatalogID = catalogID
 
 	albumResp, err := api.GetAlbums(catalogID)
 	if err != nil {
 		return err
 	}
 
-	d.Albums = make([]Album, 0, len(albumResp.Resources))
+	d := Data{
+		CatalogID: catalogID,
+		Albums:    make([]Album, 0, len(albumResp.Resources)),
+		Assets:    make(map[string]lightroom.AlbumAsset),
+	}
 
 	for _, album := range albumResp.Resources {
 		a := Album{
@@ -84,8 +86,12 @@ func GetData(api *lightroom.Client, w io.Writer) error {
 	}
 	wg.Wait()
 
-	// sort assets
 	for i := range d.Albums {
+		for _, v := range d.Albums[i].Assets {
+			d.Assets[v.Asset.ID] = v
+		}
+
+		// sort assets
 		switch d.Albums[i].Sort {
 		case "customAsc", "customDesc":
 			sort.Slice(d.Albums[i].Assets, func(j, k int) bool {

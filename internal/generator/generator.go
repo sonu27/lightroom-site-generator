@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -113,7 +114,7 @@ func (g *Generator) fetchAllData(data fetcher.Data) (SiteData, error) {
 			continue
 		}
 
-		albumData, err := g.processAlbum(album)
+		albumData, err := g.processAlbum(data, album)
 		if err != nil {
 			log.Printf("Error processing album %s: %v", album.ID, err)
 			continue
@@ -128,7 +129,7 @@ func (g *Generator) fetchAllData(data fetcher.Data) (SiteData, error) {
 	return siteData, nil
 }
 
-func (g *Generator) processAlbum(album fetcher.Album) (AlbumData, error) {
+func (g *Generator) processAlbum(data fetcher.Data, album fetcher.Album) (AlbumData, error) {
 	log.Printf("Processing album: %s (%s)", album.Name, album.ID)
 
 	albumData := AlbumData{
@@ -150,6 +151,20 @@ func (g *Generator) processAlbum(album fetcher.Album) (AlbumData, error) {
 		}
 
 		albumData.Photos = append(albumData.Photos, photo)
+	}
+
+	// todo: clean up logic for cover image selection
+	if ca, ok := data.Assets[album.CoverID]; ok {
+		// Normalize dimensions
+		albumData.CoverWidth, albumData.CoverHeight = normalizeDimensions(ca.Asset.Payload.Develop["croppedWidth"].(float64), ca.Asset.Payload.Develop["croppedHeight"].(float64))
+	} else if firstAsset != nil {
+		if ca, ok := data.Assets[firstAsset.ID]; ok {
+			fmt.Println(ca.Asset.Payload.Develop)
+			// Normalize dimensions
+			albumData.CoverWidth, albumData.CoverHeight = normalizeDimensions(ca.Asset.Payload.Develop["croppedWidth"].(float64), ca.Asset.Payload.Develop["croppedHeight"].(float64))
+		}
+	} else {
+		log.Printf("Cover asset not found in album %s: %s", album.ID, album.CoverID)
 	}
 
 	// Download the cover image if available
@@ -232,6 +247,9 @@ func (g *Generator) processAsset(albumAsset lightroom.AlbumAsset, albumID string
 		camera = asset.Payload.XMP.TIFF.Model
 	}
 
+	// Normalize dimensions
+	width, height := normalizeDimensions(asset.Payload.Develop["croppedWidth"].(float64), asset.Payload.Develop["croppedHeight"].(float64))
+
 	// Create photo data
 	photo := Photo{
 		ID:               asset.ID,
@@ -247,6 +265,8 @@ func (g *Generator) processAsset(albumAsset lightroom.AlbumAsset, albumID string
 		ShutterSpeed:     shutterSpeed,
 		FocalLength:      focalLength,
 		Copyright:        asset.Payload.XMP.DC.Rights,
+		Width:            width,
+		Height:           height,
 		DownloadImageURL: renderLink.Href,
 	}
 
@@ -311,4 +331,15 @@ func (g *Generator) download(dest string, assetURL string) error {
 	defer w.Flush()
 
 	return g.client.GetImage(g.config.CatalogID, assetURL, w)
+}
+
+// normalizeDimensions normalizes the dimensions so that the longest edge is 640px
+func normalizeDimensions(width, height float64) (float64, float64) {
+	const maxEdge = 640.0
+	if width > height {
+		ratio := maxEdge / width
+		return maxEdge, math.Round(height * ratio)
+	}
+	ratio := maxEdge / height
+	return math.Round(width * ratio), maxEdge
 }

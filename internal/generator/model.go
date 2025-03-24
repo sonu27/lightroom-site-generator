@@ -15,6 +15,8 @@ type AlbumData struct {
 	URL                   string
 	CoverImageURL         string
 	DownloadCoverImageURL string
+	CoverWidth            float64
+	CoverHeight           float64
 	Photos                []Photo
 }
 
@@ -32,6 +34,8 @@ type Photo struct {
 	ShutterSpeed string
 	FocalLength  string
 	Copyright    string
+	Width        float64
+	Height       float64
 
 	DownloadImageURL     string
 	DownloadThumbnailURL string
