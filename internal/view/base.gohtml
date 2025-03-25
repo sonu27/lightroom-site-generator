@@ -31,7 +31,7 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📷</text></svg>">
 </head>
 <body>
-<!-- Sidebar -->
+
 <aside class="sidebar">
     <h1 class="site-title"><a href="/">{{ template "site-title" . }}</a></h1>
     <button class="mobile-menu-toggle">☰</button>
@@ -68,13 +68,11 @@
 <main class="main-content">
     {{ template "content" . }}
     <footer>
-        <p>&copy; 2025 {{ template "copyright" . }} - All rights reserved.</p>
+        <p>&copy; 2025 Amarjeet Rai. All rights reserved.</p>
     </footer>
 </main>
 
-<script>
-const galleryData = {{ template "gallery-data" . }};
-</script>
+{{ block "gallery-data" . -}}{{ end }}
 <script src="/static/main.js"></script>
 </body>
 </html>

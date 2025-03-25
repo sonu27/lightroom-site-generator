@@ -4,8 +4,6 @@
 
 {{ define "site-title" }}{{ $.SiteTitle }}{{ end }}
 
-{{ define "copyright" }}{{ $.SiteTitle }}{{ end }}
-
 {{- define "content" -}}
     <section class="photos-section">
         <h1 class="page-title">{{ .Name }}</h1>
@@ -32,7 +30,8 @@
     </section>
 {{- end -}}
 
-{{ define "gallery-data" }}[
+{{ define "gallery-data" }}<script>
+const galleryData = [
 {{- range $index, $photo := .Photos }}
     {
         id: "{{ $photo.ID }}",
@@ -53,4 +52,5 @@
         focalLength: "{{ $photo.FocalLength }}"
     },
 {{- end }}
-]{{ end }}
+];
+</script>{{ end }}
