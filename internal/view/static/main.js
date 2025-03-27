@@ -5,15 +5,6 @@ document.addEventListener('DOMContentLoaded', function() {
     initAdvancedMasonry();
 });
 
-// Add a resize event listener for immediate layout updates
-window.addEventListener('resize', function() {
-    if (window.masonryInstances) {
-        window.masonryInstances.forEach(function(instance) {
-            instance.layout();
-        });
-    }
-});
-
 // Theme Toggle functionality
 function initThemeToggle() {
     const themeToggle = document.querySelector('.theme-toggle');
@@ -23,30 +14,34 @@ function initThemeToggle() {
     const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
     const currentTheme = localStorage.getItem('theme');
 
+    const lightHtml = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <span>Light Mode</span>
+    `;
+
+    const darkHtml = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span>Dark Mode</span>
+    `;
+
     if (currentTheme === 'dark' || (!currentTheme && prefersDarkScheme.matches)) {
         document.documentElement.setAttribute('data-theme', 'dark');
-        themeToggle.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="5"></circle>
-                <line x1="12" y1="1" x2="12" y2="3"></line>
-                <line x1="12" y1="21" x2="12" y2="23"></line>
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                <line x1="1" y1="12" x2="3" y2="12"></line>
-                <line x1="21" y1="12" x2="23" y2="12"></line>
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-            </svg>
-            <span>Light Mode</span>
-        `;
+        themeToggle.innerHTML = lightHtml;
     } else {
         document.documentElement.setAttribute('data-theme', 'light');
-        themeToggle.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-            <span>Dark Mode</span>
-        `;
+        themeToggle.innerHTML = darkHtml;
     }
 
     // Toggle theme on button click
@@ -59,27 +54,9 @@ function initThemeToggle() {
 
         // Update button icon and text
         if (newTheme === 'dark') {
-            themeToggle.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="5"></circle>
-                    <line x1="12" y1="1" x2="12" y2="3"></line>
-                    <line x1="12" y1="21" x2="12" y2="23"></line>
-                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                    <line x1="1" y1="12" x2="3" y2="12"></line>
-                    <line x1="21" y1="12" x2="23" y2="12"></line>
-                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                </svg>
-                <span>Light Mode</span>
-            `;
+            themeToggle.innerHTML = lightHtml;
         } else {
-            themeToggle.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                </svg>
-                <span>Dark Mode</span>
-            `;
+            themeToggle.innerHTML = darkHtml;
         }
     });
 }
@@ -98,20 +75,9 @@ function initMobileMenu() {
 
 // Advanced Masonry Layout Implementation
 function initAdvancedMasonry() {
-    // Initialize masonry for any grid found on the page
     const photoGrid = document.querySelector('.photo-grid');
-    const albumGrid = document.querySelector('.albums-grid');
-
     if (photoGrid) {
         new MasonryGallery(photoGrid, '.photo-card', {
-            itemWidth: 280,
-            gapSize: 25,
-            animateFirstLayout: true
-        });
-    }
-
-    if (albumGrid) {
-        new MasonryGallery(albumGrid, '.album-card', {
             itemWidth: 280,
             gapSize: 25,
             animateFirstLayout: true
@@ -123,7 +89,6 @@ function initAdvancedMasonry() {
 class MasonryGallery {
     constructor(container, itemSelector, options = {}) {
         this.container = container;
-        this.itemSelector = itemSelector;
         this.items = Array.from(container.querySelectorAll(itemSelector));
 
         // Configuration options with defaults
@@ -143,7 +108,7 @@ class MasonryGallery {
         // Column heights array - tracks the current height of each column
         this.columnHeights = [];
 
-        // Store instance in global array for resize handling
+        // Store instance in a global array for resize handling
         if (!window.masonryInstances) {
             window.masonryInstances = [];
         }
@@ -224,7 +189,7 @@ class MasonryGallery {
         // Calculate columns
         let columns;
         if (this.options.columns === 'auto') {
-            // If itemWidth is percentage, always use 1 column
+            // If itemWidth is a percentage, always use 1 column
             if (typeof this.options.itemWidth === 'string' && this.options.itemWidth.includes('%')) {
                 columns = 1;
             } else {

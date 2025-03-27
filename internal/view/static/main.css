@@ -149,67 +149,6 @@ img {
     color: var(--text-primary);
 }
 
-/* Album Grid - Advanced Masonry Layout */
-.albums-grid {
-    position: relative;
-    width: 100%;
-    /* Height will be set dynamically by JS */
-}
-
-.album-card {
-    position: absolute; /* Will be positioned by JS */
-    width: 280px; /* Default width, will be adjusted by JS */
-    transition: transform 0.3s ease, opacity 0.4s ease;
-    margin: 0;
-    padding: 0;
-    opacity: 0; /* Start hidden, will be shown by JS */
-    box-sizing: border-box;
-}
-
-.album-card.visible {
-    opacity: 1;
-}
-
-.album-card:hover {
-    transform: translateY(-2px);
-    z-index: 2;
-}
-
-.album-card a {
-    display: block;
-}
-
-.album-image {
-    position: relative;
-    margin-bottom: 10px;
-    overflow: hidden;
-}
-
-.album-image img {
-    width: 100%;
-    height: auto;
-    display: block;
-    object-fit: cover;
-    transition: transform 0.5s ease;
-}
-
-.album-card:hover .album-image img {
-    transform: scale(1.02);
-}
-
-.album-title {
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--text-primary);
-    margin-bottom: 4px;
-    letter-spacing: -0.01em;
-}
-
-.album-count {
-    font-size: 13px;
-    color: var(--text-secondary);
-}
-
 /* Photo Grid - Advanced Masonry Layout */
 .photo-grid {
     position: relative;

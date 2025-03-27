@@ -30,7 +30,8 @@
     </section>
 {{- end -}}
 
-{{ define "gallery-data" }}<script>
+{{ define "gallery-data" -}}
+<script>
 const galleryData = [
 {{- range $index, $photo := .Photos }}
     {
@@ -53,4 +54,5 @@ const galleryData = [
     },
 {{- end }}
 ];
-</script>{{ end }}
+</script>
+{{- end }}
