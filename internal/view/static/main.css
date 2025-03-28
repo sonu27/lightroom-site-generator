@@ -64,7 +64,14 @@ img {
     display: block;
 }
 
-/* Layout */
+footer {
+    margin-top: 70px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
 .sidebar {
     width: var(--sidebar-width);
     padding: 40px 25px;
@@ -83,7 +90,6 @@ img {
     transition: var(--transition);
 }
 
-/* Sidebar styles */
 .site-title {
     font-weight: 500;
     font-size: 22px;
@@ -208,78 +214,9 @@ img {
     line-height: 1em;
 }
 
-/* Footer */
-footer {
-    margin-top: 70px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-
 /* Mobile menu toggle - hidden by default on desktop */
 .mobile-menu-toggle {
     display: none;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-    body {
-        flex-direction: column;
-    }
-
-    .sidebar {
-        width: 100%;
-        height: auto;
-        position: relative;
-        padding: 20px;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-    }
-
-    .site-title {
-        margin-bottom: 20px;
-    }
-
-    .main-content {
-        margin-left: 0;
-        width: 100%;
-        padding: 20px;
-    }
-
-    .mobile-menu-toggle {
-        display: block;
-        position: absolute;
-        top: 20px;
-        right: 20px;
-        background: transparent;
-        border: none;
-        color: var(--text-primary);
-        font-size: 22px;
-        cursor: pointer;
-    }
-
-    .nav-container {
-        display: none;
-    }
-
-    .nav-container.active {
-        display: block;
-    }
-
-    /* Item width will be handled dynamically by JS */
-}
-
-@media (max-width: 480px) {
-    .album-title, .photo-title {
-        font-size: 14px;
-    }
-
-    .album-count, .photo-meta {
-        font-size: 12px;
-    }
-
-    /* Item width will be handled dynamically by JS */
 }
 
 /* Additional enhancements */
@@ -324,10 +261,6 @@ footer {
 }
 
 /* Contact Page */
-.contact-content {
-    max-width: 600px;
-}
-
 .contact-info p {
     font-size: 15px;
     color: var(--text-secondary);
@@ -400,6 +333,71 @@ footer {
 }
 
 @media (max-width: 768px) {
+    body {
+        flex-direction: column;
+    }
+
+    footer {
+        padding: 20px;
+    }
+
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        padding: 20px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .site-title {
+        margin-bottom: 20px;
+    }
+
+    .main-content {
+        margin-left: 0;
+        width: 100%;
+        padding: 0;
+    }
+
+    .page-title, .photo-title, .photo-meta {
+        margin: auto 20px;
+    }
+
+    .about-section > p, .contact-content {
+        margin: auto 20px;
+    }
+
+    .page-title {
+        font-size: 22px;
+        margin-top: 20px;
+        margin-bottom: 25px;
+    }
+
+    .photo-meta {
+        margin-top: 4px;
+    }
+
+    .mobile-menu-toggle {
+        display: block;
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: transparent;
+        border: none;
+        color: var(--text-primary);
+        font-size: 22px;
+        cursor: pointer;
+    }
+
+    .nav-container {
+        display: none;
+    }
+
+    .nav-container.active {
+        display: block;
+    }
+
     .about-content {
         flex-direction: column;
         gap: 30px;
@@ -409,12 +407,17 @@ footer {
         order: -1;
     }
 
-    .page-title {
-        font-size: 22px;
-        margin-bottom: 25px;
-    }
-
     .contact-method h3 {
         font-size: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .album-title, .photo-title {
+        font-size: 14px;
+    }
+
+    .album-count, .photo-meta {
+        font-size: 12px;
     }
 }

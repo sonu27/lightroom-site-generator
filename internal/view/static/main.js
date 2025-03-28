@@ -77,11 +77,7 @@ function initMobileMenu() {
 function initAdvancedMasonry() {
     const photoGrid = document.querySelector('.photo-grid');
     if (photoGrid) {
-        new MasonryGallery(photoGrid, '.photo-card', {
-            itemWidth: 280,
-            gapSize: 25,
-            animateFirstLayout: true
-        });
+        new MasonryGallery(photoGrid, '.photo-card');
     }
 }
 
@@ -93,15 +89,15 @@ class MasonryGallery {
 
         // Configuration options with defaults
         this.options = {
-            itemWidth: options.itemWidth || 280,
-            gapSize: options.gapSize || 20,
+            itemWidth: options.itemWidth || 320,
+            gapSize: options.gapSize || 25,
             animationDelay: options.animationDelay || 20,
             animateFirstLayout: options.animateFirstLayout || false,
             columns: options.columns || 'auto',
             minColumnWidth: options.minColumnWidth || 220,
             responsiveBreakpoints: options.responsiveBreakpoints || [
                 { width: 768, columns: 'auto', itemWidth: 250, gapSize: 20 },
-                { width: 480, columns: 1, itemWidth: '100%', gapSize: 15 }
+                { width: 480, columns: 1, itemWidth: '100%', gapSize: 20 }
             ]
         };
 
