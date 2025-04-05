@@ -118,52 +118,69 @@ class MasonryGallery {
         // Set container style
         this.container.style.position = 'relative';
 
-        // Load all images before layout
-        this.loadAllImages().then(() => {
-            // Initial layout
-            this.layout();
+        // Layout first to determine positions
+        this.layout();
 
-            // Recalculate on window resize (debounced for performance)
-            window.addEventListener('resize', this.debounce(() => {
-                this.layout();
-            }, 100));
-
-            // Add visibility class with staggered delay for animation
-            if (this.options.animateFirstLayout) {
-                this.items.forEach((item, index) => {
-                    setTimeout(() => {
-                        item.classList.add('visible');
-                    }, index * this.options.animationDelay);
-                });
-            } else {
-                this.items.forEach(item => item.classList.add('visible'));
-            }
-        });
-    }
-
-    // Load all images to get proper dimensions
-    loadAllImages() {
-        const imagePromises = [];
-
-        this.items.forEach(item => {
+        // Create an array of image objects with their positions
+        const imageElements = [];
+        this.items.forEach((item, index) => {
             const img = item.querySelector('img');
             if (img) {
-                if (img.complete) {
-                    // Already loaded - create a resolved promise for this image
-                    imagePromises.push(Promise.resolve());
-                } else {
-                    // Create promise for image loading
-                    const promise = new Promise(resolve => {
-                        img.onload = resolve;
-                        img.onerror = resolve; // Resolve even on error to continue
-                    });
-
-                    imagePromises.push(promise);
+                // Get position safely
+                let topPosition = 0;
+                try {
+                    if (item.style.transform && item.style.transform.includes('translate3d')) {
+                        topPosition = parseInt(item.style.transform.split('translate3d(')[1].split('px,')[1]) || 0;
+                    }
+                } catch (e) {
+                    console.warn('Could not parse transform for item:', index);
                 }
+
+                // Store reference to both the image and its card
+                imageElements.push({
+                    img: img,
+                    item: item,
+                    index: index,
+                    top: topPosition
+                });
             }
         });
 
-        return Promise.all(imagePromises);
+        // Sort images by vertical position (top to bottom)
+        imageElements.sort((a, b) => a.top - b.top);
+
+        // Set up an intersection observer for lazy loading
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const img = entry.target;
+                    // Make sure image is visible
+                    img.style.opacity = '1';
+                    img.closest('.photo-card').classList.add('visible');
+                    observer.unobserve(img);
+                }
+            });
+        }, {
+            rootMargin: '200px 0px',
+            threshold: 0.01
+        });
+
+        // Load images in top-to-bottom order
+        imageElements.forEach((element, index) => {
+            const { img, item } = element;
+
+            // Make all images visible immediately (fix the current issue)
+            img.style.opacity = '1';
+            item.classList.add('visible');
+
+            // Also observe for optimization
+            observer.observe(img);
+        });
+
+        // Recalculate on window resize
+        window.addEventListener('resize', this.debounce(() => {
+            this.layout();
+        }, 100));
     }
 
     // Calculate the number of columns based on container width and options

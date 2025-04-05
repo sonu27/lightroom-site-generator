@@ -13,7 +13,7 @@
                 <a href="{{ $album.URL }}">
                     <div class="photo-image">
                         {{- if $album.CoverImageURL -}}
-                            <img src="{{ $album.CoverImageURL }}" alt="{{ $album.Name }}" loading="lazy">
+                            <img src="{{ $album.CoverImageURL }}" alt="{{ $album.Name }}" width="{{ $album.CoverWidth }}" height="{{ $album.CoverHeight }}" loading="lazy">
                         {{- else -}}
                             <div class="placeholder-image">{{ $album.Name }}</div>
                         {{- end -}}

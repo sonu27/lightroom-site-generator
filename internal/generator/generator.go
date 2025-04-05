@@ -153,14 +153,12 @@ func (g *Generator) processAlbum(data fetcher.Data, album fetcher.Album) (AlbumD
 		albumData.Photos = append(albumData.Photos, photo)
 	}
 
-	// todo: clean up logic for cover image selection
+	// todo: fix this if album does not have a cover the width and height are not set
 	if ca, ok := data.Assets[album.CoverID]; ok {
-		// Normalize dimensions
 		albumData.CoverWidth, albumData.CoverHeight = normalizeDimensions(ca.Asset.Payload.Develop["croppedWidth"].(float64), ca.Asset.Payload.Develop["croppedHeight"].(float64))
 	} else if firstAsset != nil {
 		if ca, ok := data.Assets[firstAsset.ID]; ok {
 			fmt.Println(ca.Asset.Payload.Develop)
-			// Normalize dimensions
 			albumData.CoverWidth, albumData.CoverHeight = normalizeDimensions(ca.Asset.Payload.Develop["croppedWidth"].(float64), ca.Asset.Payload.Develop["croppedHeight"].(float64))
 		}
 	} else {
