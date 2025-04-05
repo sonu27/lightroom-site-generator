@@ -19,6 +19,9 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
+// size can be 640, 1280, 2048
+const size = 1280
+
 type Getter interface {
 	GetImage(catalogID string, assetURL string, w io.Writer) error
 }
@@ -116,7 +119,7 @@ func (g *Generator) fetchAllData(data fetcher.Data) (SiteData, error) {
 
 		albumData, err := g.processAlbum(data, album)
 		if err != nil {
-			log.Printf("Error processing album %s: %v", album.ID, err)
+			log.Printf("Error processing album %s (%s): %v", album.Name, album.ID, err)
 			continue
 		}
 
@@ -138,66 +141,21 @@ func (g *Generator) processAlbum(data fetcher.Data, album fetcher.Album) (AlbumD
 		Photos: make([]Photo, 0, len(album.Assets)),
 	}
 
-	var firstAsset *lightroom.AlbumAsset
 	for _, albumAsset := range album.Assets {
 		photo, processed := g.processAsset(albumAsset, album.ID)
 		if !processed {
 			continue
 		}
 
-		// Store the first valid image URL for potential cover usage
-		if firstAsset == nil {
-			firstAsset = &albumAsset
-		}
-
 		albumData.Photos = append(albumData.Photos, photo)
 	}
 
-	// todo: fix this if album does not have a cover the width and height are not set
+	// todo: if album does not have a cover the width and height are not set
 	if ca, ok := data.Assets[album.CoverID]; ok {
 		albumData.CoverWidth, albumData.CoverHeight = normalizeDimensions(ca.Asset.Payload.Develop["croppedWidth"].(float64), ca.Asset.Payload.Develop["croppedHeight"].(float64))
-	} else if firstAsset != nil {
-		if ca, ok := data.Assets[firstAsset.ID]; ok {
-			fmt.Println(ca.Asset.Payload.Develop)
-			albumData.CoverWidth, albumData.CoverHeight = normalizeDimensions(ca.Asset.Payload.Develop["croppedWidth"].(float64), ca.Asset.Payload.Develop["croppedHeight"].(float64))
-		}
+		albumData.CoverImageURL = fmt.Sprintf("images/%s/%s.jpg", album.ID, ca.Asset.ID)
 	} else {
-		log.Printf("Cover asset not found in album %s: %s", album.ID, album.CoverID)
-	}
-
-	// Download the cover image if available
-	coverLink, hasCover := album.Links["/rels/rendition_type/640"]
-	if hasCover {
-		albumData.CoverImageURL = fmt.Sprintf("images/cover_%s.jpg", album.ID)
-		albumData.DownloadCoverImageURL = coverLink.Href
-	} else {
-		// No cover image, use the first image instead
-		log.Printf("No cover image for album %s, using first image instead", album.ID)
-
-		// Make sure we have at least one asset before using it as fallback
-		if firstAsset != nil {
-			// Check if the first asset has a 640 rendition
-			thumbLink, hasThumb := firstAsset.Asset.Links["/rels/rendition_type/640"]
-			if hasThumb {
-				// Set both local path and download URL consistently
-				albumData.CoverImageURL = fmt.Sprintf("images/cover_%s.jpg", album.ID)
-				albumData.DownloadCoverImageURL = thumbLink.Href
-			} else {
-				// If no 640 rendition, try 1280 rendition
-				renderLink, hasRendition := firstAsset.Asset.Links["/rels/rendition_type/1280"]
-				if hasRendition {
-					albumData.CoverImageURL = fmt.Sprintf("images/cover_%s.jpg", album.ID)
-					albumData.DownloadCoverImageURL = renderLink.Href
-				} else {
-					// If neither is available, log an error but don't crash
-					log.Printf("Warning: No suitable rendition found for cover image fallback in album %s", album.ID)
-					// Leave CoverImageURL empty to use the placeholder in the template
-				}
-			}
-		} else {
-			log.Printf("Warning: No assets available for cover image fallback in album %s", album.ID)
-			// Leave CoverImageURL empty to use the placeholder in the template
-		}
+		return AlbumData{}, fmt.Errorf("cover asset not found in album %s: %s", album.ID, album.CoverID)
 	}
 
 	return albumData, nil
@@ -212,10 +170,9 @@ func (g *Generator) processAsset(albumAsset lightroom.AlbumAsset, albumID string
 		return Photo{}, false
 	}
 
-	// Check if we have a 1280 rendition link
-	renderLink, hasRendition := asset.Links["/rels/rendition_type/1280"]
+	renderLink, hasRendition := asset.Links[fmt.Sprintf("/rels/rendition_type/%d", size)]
 	if !hasRendition {
-		log.Printf("Asset %s doesn't have a 1280 rendition", asset.ID)
+		log.Printf("Asset %s does not have a rendition", asset.ID)
 		return Photo{}, false
 	}
 
@@ -255,7 +212,6 @@ func (g *Generator) processAsset(albumAsset lightroom.AlbumAsset, albumID string
 		CaptureDate:      FormatCaptureDate(asset.Payload.CaptureDate),
 		Location:         asset.Payload.Location,
 		ImageURL:         fmt.Sprintf("images/%s/%s.jpg", albumID, asset.ID),
-		ThumbnailURL:     fmt.Sprintf("images/%s/thumb_%s.jpg", albumID, asset.ID),
 		Camera:           camera,
 		Lens:             asset.Payload.XMP.Aux.Lens,
 		ISO:              asset.Payload.XMP.EXIF.ISOSpeedRatings,
@@ -266,11 +222,6 @@ func (g *Generator) processAsset(albumAsset lightroom.AlbumAsset, albumID string
 		Width:            width,
 		Height:           height,
 		DownloadImageURL: renderLink.Href,
-	}
-
-	thumbLink, hasThumb := asset.Links["/rels/rendition_type/640"]
-	if hasThumb {
-		photo.DownloadThumbnailURL = thumbLink.Href
 	}
 
 	return photo, true
@@ -285,22 +236,10 @@ func (g *Generator) downloadAssets(data SiteData) error {
 		}
 
 		var eg errgroup.Group
-
-		eg.Go(func() error {
-			// Download cover image
-			return g.download(filepath.Join(g.imagesDir, fmt.Sprintf("cover_%s.jpg", album.ID)), album.DownloadCoverImageURL)
-		})
-
-		// Download each photo
 		for _, photo := range album.Photos {
 			eg.Go(func() error {
 				// Download image
 				return g.download(filepath.Join(albumDir, fmt.Sprintf("%s.jpg", photo.ID)), photo.DownloadImageURL)
-			})
-
-			eg.Go(func() error {
-				// Download thumbnail
-				return g.download(filepath.Join(albumDir, fmt.Sprintf("thumb_%s.jpg", photo.ID)), photo.DownloadThumbnailURL)
 			})
 		}
 		err := eg.Wait()
@@ -331,9 +270,9 @@ func (g *Generator) download(dest string, assetURL string) error {
 	return g.client.GetImage(g.config.CatalogID, assetURL, w)
 }
 
-// normalizeDimensions normalizes the dimensions so that the longest edge is 640px
+// normalizeDimensions normalizes the dimensions so that the longest edge is size
 func normalizeDimensions(width, height float64) (float64, float64) {
-	const maxEdge = 640.0
+	const maxEdge = float64(size)
 	if width > height {
 		ratio := maxEdge / width
 		return maxEdge, math.Round(height * ratio)

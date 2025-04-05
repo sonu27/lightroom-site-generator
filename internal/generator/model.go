@@ -26,7 +26,6 @@ type Photo struct {
 	CaptureDate  string
 	Location     *lightroom.Location
 	ImageURL     string
-	ThumbnailURL string
 	Camera       string
 	Lens         string
 	ISO          int
@@ -37,6 +36,5 @@ type Photo struct {
 	Width        float64
 	Height       float64
 
-	DownloadImageURL     string
-	DownloadThumbnailURL string
+	DownloadImageURL string
 }

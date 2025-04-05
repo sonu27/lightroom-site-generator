@@ -11,7 +11,7 @@
             {{- range $index, $photo := .Photos }}
             <div class="photo-card" data-index="{{ $index }}">
                 <div class="photo-image">
-                    <img src="{{ $photo.ThumbnailURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" width="{{ $photo.Width }}" height="{{ $photo.Height }}" loading="lazy">
+                    <img src="{{ $photo.ImageURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" width="{{ $photo.Width }}" height="{{ $photo.Height }}" loading="lazy">
                 </div>
                 {{- if $photo.Title }}
                 <h3 class="photo-title">{{ $photo.Title }}</h3>
@@ -40,10 +40,10 @@ const galleryData = [
         imageUrl: "{{ $photo.ImageURL }}",
         captureDate: "{{ $photo.CaptureDate }}",
         location: {{ if $photo.Location }}{
-        city: "{{ $photo.Location.City }}",
-        country: "{{ $photo.Location.Country }}",
-        latitude: {{ if $photo.Location.Latitude }}{{ $photo.Location.Latitude }}{{ else }}null{{ end }},
-        longitude: {{ if $photo.Location.Longitude }}{{ $photo.Location.Longitude }}{{ else }}null{{ end }}
+            city: "{{ $photo.Location.City }}",
+            country: "{{ $photo.Location.Country }}",
+            latitude: {{ if $photo.Location.Latitude }}{{ $photo.Location.Latitude }}{{ else }}null{{ end }},
+            longitude: {{ if $photo.Location.Longitude }}{{ $photo.Location.Longitude }}{{ else }}null{{ end }}
         }{{ else }}null{{ end }},
         camera: "{{ $photo.Camera }}",
         lens: "{{ $photo.Lens }}",
