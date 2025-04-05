@@ -564,51 +564,25 @@ function initLightbox() {
         metadataElement.className = 'lightbox-metadata';
         let hasTechContent = false;
 
-        // Camera
-        if (photo.camera && photo.camera.trim() !== '') {
+        let fields = [
+            "camera",
+            "lens",
+            "aperture",
+            "shutterSpeed",
+            "iso",
+            "focalLength"
+        ];
+
+        // Check if any of the fields are present
+        fields.forEach(field => {
+            if (photo[field] && photo[field] !== '') {
+                hasTechContent = true;
+            }
+
+            // Create a span for each field
             const span = document.createElement('span');
-            span.textContent = photo.camera;
+            span.textContent = photo[field];
             metadataElement.appendChild(span);
-            hasTechContent = true;
-        }
-
-        // Lens
-        if (photo.lens && photo.lens.trim() !== '') {
-            const span = document.createElement('span');
-            span.textContent = photo.lens;
-            metadataElement.appendChild(span);
-            hasTechContent = true;
-        }
-
-        // Camera settings group
-        const settingsHTML = [];
-
-        // Aperture
-        if (photo.aperture && photo.aperture.trim() !== '') {
-            settingsHTML.push(photo.aperture);
-        }
-
-        // Shutter Speed
-        if (photo.shutterSpeed && photo.shutterSpeed.trim() !== '') {
-            settingsHTML.push(photo.shutterSpeed);
-        }
-
-        // ISO
-        if (photo.iso) {
-            settingsHTML.push(`ISO ${photo.iso}`);
-        }
-
-        // Focal Length
-        if (photo.focalLength && photo.focalLength.trim() !== '') {
-            settingsHTML.push(photo.focalLength);
-        }
-
-        // Add settings as individual spans
-        settingsHTML.forEach(setting => {
-            const span = document.createElement('span');
-            span.textContent = setting;
-            metadataElement.appendChild(span);
-            hasTechContent = true;
         });
 
         // Only add the section if it has content
@@ -642,9 +616,6 @@ function createLightboxElement() {
             </div>
             <div class="lightbox-details">
                 <div class="lightbox-caption"></div>
-                <div class="lightbox-date"></div>
-                <div class="lightbox-location"></div>
-                <div class="lightbox-metadata"></div>
             </div>
         </div>
         <button class="lightbox-prev" aria-label="Previous image">
