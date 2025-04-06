@@ -268,10 +268,6 @@ footer {
     line-height: 1.6;
 }
 
-.contact-details {
-    margin: 40px 0;
-}
-
 .contact-method {
     margin-bottom: 30px;
 }
@@ -286,6 +282,22 @@ footer {
 
 .contact-method p {
     margin-bottom: 10px;
+}
+
+.contact-button {
+    background-color: var(--card-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s ease;
+}
+
+.contact-button:hover {
+    background-color: var(--text-primary);
+    color: var(--card-bg);
 }
 
 .social-links {

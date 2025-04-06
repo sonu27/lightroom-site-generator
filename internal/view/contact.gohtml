@@ -9,19 +9,37 @@
         <h1 class="page-title">Contact</h1>
         <div class="contact-content">
             <div class="contact-info">
-                <p>Feel free to reach me on the below links.</p>
-                <div class="contact-details">
-                    <div class="contact-method">
-                        <h3>Other Links</h3>
-                        <ul class="social-links">
-                            <li><a href="https://www.instagram.com/amarjeet.photos/" rel="me" target="_blank">Instagram (Portraits/Fashion)</a></li>
-                            <li><a href="https://www.instagram.com/sonu27/" rel="me" target="_blank">Instagram (Architecture/Travel)</a></li>
-                            <li><a href="https://arai.dev" rel="me" target="_blank">Blog</a></li>
-                            <li><a href="https://www.linkedin.com/in/amarjeetrai" rel="me" target="_blank">LinkedIn</a></li>
-                        </ul>
-                    </div>
+                <div class="contact-method">
+                    <h3>Email</h3>
+                    <p id="email-display"><button id="email-button" class="contact-button">Show</button></p>
+                </div>
+                <div class="contact-method">
+                    <h3>Other Links</h3>
+                    <ul class="social-links">
+                        <li><a href="https://www.instagram.com/amarjeet.photos/" rel="me" target="_blank">Instagram (Portraits/Fashion)</a></li>
+                        <li><a href="https://www.instagram.com/sonu27/" rel="me" target="_blank">Instagram (Architecture/Travel)</a></li>
+                        <li><a href="https://arai.dev" rel="me" target="_blank">Blog</a></li>
+                        <li><a href="https://www.linkedin.com/in/amarjeetrai" rel="me" target="_blank">LinkedIn</a></li>
+                    </ul>
                 </div>
             </div>
         </div>
     </section>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const emailBtn = document.getElementById('email-button');
+        if (emailBtn) {
+            emailBtn.addEventListener('click', function() {
+                const emailParts = ['&#104;&#101;&#108;&#108;&#111;', '&#64;&#97;&#109;&#97;&#114;&#106;', '&#101;&#101;&#116;&#46;&#112;&#104;', '&#111;&#116;&#111;&#115;'];
+                const email = emailParts.join('');
+                const displayEl = document.getElementById('email-display');
+                if (displayEl) {
+                    displayEl.innerHTML = '<a href="mailto:' + email + '">' + email + '</a>';
+                    emailBtn.style.display = 'none';
+                }
+            });
+        }
+    });
+    </script>
 {{ end }}
