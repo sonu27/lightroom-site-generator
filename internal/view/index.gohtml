@@ -5,24 +5,59 @@
 {{ define "site-title" }}{{ .Title }}{{ end }}
 
 {{- define "content" -}}
-    <section class="albums-section">
-        <h1 class="page-title">Albums</h1>
+    <section class="photos-section">
+        <h1 class="page-title">Latest Photos</h1>
         <div class="photo-grid masonry-grid">
-        {{- range $index, $album := .Albums }}
-            <div class="photo-card" data-index="{{ $index }}">
-                <a href="{{ $album.URL }}">
+            {{- range $index, $photo := .Photos }}
+                <div class="photo-card" data-index="{{ $index }}">
                     <div class="photo-image">
-                        {{- if $album.CoverImageURL -}}
-                            <img src="{{ $album.CoverImageURL }}" alt="{{ $album.Name }}" width="{{ $album.CoverWidth }}" height="{{ $album.CoverHeight }}" loading="lazy">
-                        {{- else -}}
-                            <div class="placeholder-image">{{ $album.Name }}</div>
+                        <img src="{{ $photo.ImageURL }}" alt="{{ if $photo.Title }}{{ $photo.Title }}{{ else }}Photo {{ $index }}{{ end }}" width="{{ $photo.Width }}" height="{{ $photo.Height }}" loading="lazy">
+                    </div>
+                    {{- if $photo.Title }}
+                        <h3 class="photo-title">{{ $photo.Title }}</h3>
+                    {{- end }}
+                    <div class="photo-meta">
+                        {{- if $photo.CaptureDate -}}{{ $photo.CaptureDate }}{{ end -}}
+                        {{- if and $photo.CaptureDate $photo.Location }} • {{ end -}}
+                        {{- if $photo.Location }}
+                            {{- if $photo.Location.City }}{{ $photo.Location.City }}{{ if $photo.Location.Country }}, {{ end }}{{ end }}
+                            {{- if $photo.Location.Country }}{{ $photo.Location.Country }}{{ end }}
                         {{- end -}}
                     </div>
-                    <h3 class="photo-title">{{ $album.Name }}</h3>
-                    <div class="photo-meta">{{ len $album.Photos }} photos</div>
-                </a>
-            </div>
-        {{- end }}
+                    {{/*                    <div class="photo-album">*/}}
+                    {{/*                        <a href="{{ $photo.AlbumURL }}">Album: {{ $photo.AlbumName }}</a>*/}}
+                    {{/*                    </div>*/}}
+                </div>
+            {{- end }}
         </div>
     </section>
 {{- end -}}
+
+{{ define "gallery-data" -}}
+    <script>
+        const galleryData = [
+            {{- range $index, $photo := .Photos }}
+            {
+                id: "{{ $photo.ID }}",
+                title: "{{ $photo.Title }}",
+                imageUrl: "{{ $photo.ImageURL }}",
+                captureDate: "{{ $photo.CaptureDate }}",
+                location: {{ if $photo.Location }}{
+                    city: "{{ $photo.Location.City }}",
+                    country: "{{ $photo.Location.Country }}",
+                    latitude: {{ if $photo.Location.Latitude }}{{ $photo.Location.Latitude }}{{ else }}null{{ end }},
+                    longitude: {{ if $photo.Location.Longitude }}{{ $photo.Location.Longitude }}{{ else }}null{{ end }}
+                }{{ else }}null{{ end }},
+                camera: "{{ $photo.Camera }}",
+                lens: "{{ $photo.Lens }}",
+                iso: "ISO {{ $photo.ISO }}",
+                aperture: "{{ $photo.Aperture }}",
+                shutterSpeed: "{{ $photo.ShutterSpeed }}",
+                focalLength: "{{ $photo.FocalLength }}",
+                {{/*albumName: "{{ $photo.AlbumName }}",*/}}
+                {{/*albumUrl: "{{ $photo.AlbumURL }}"*/}}
+            },
+            {{- end }}
+        ];
+    </script>
+{{- end }}

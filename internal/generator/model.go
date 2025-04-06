@@ -7,6 +7,7 @@ import (
 type SiteData struct {
 	Title  string
 	Albums []AlbumData
+	Photos []Photo
 }
 
 type AlbumData struct {

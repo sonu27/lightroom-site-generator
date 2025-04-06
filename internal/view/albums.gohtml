@@ -1,0 +1,28 @@
+{{ define "title" }}{{ .Title }} - Photography Portfolio{{ end }}
+
+{{ define "description" }}A photography portfolio showcasing a collection of moments captured through the lens{{ end }}
+
+{{ define "site-title" }}{{ .Title }}{{ end }}
+
+{{- define "content" -}}
+    <section class="albums-section">
+        <h1 class="page-title">Albums</h1>
+        <div class="photo-grid masonry-grid">
+            {{- range $index, $album := .Albums }}
+                <div class="photo-card" data-index="{{ $index }}">
+                    <a href="{{ $album.URL }}">
+                        <div class="photo-image">
+                            {{- if $album.CoverImageURL -}}
+                                <img src="{{ $album.CoverImageURL }}" alt="{{ $album.Name }}" width="{{ $album.CoverWidth }}" height="{{ $album.CoverHeight }}" loading="lazy">
+                            {{- else -}}
+                                <div class="placeholder-image">{{ $album.Name }}</div>
+                            {{- end -}}
+                        </div>
+                        <h3 class="photo-title">{{ $album.Name }}</h3>
+                        <div class="photo-meta">{{ len $album.Photos }} photos</div>
+                    </a>
+                </div>
+            {{- end }}
+        </div>
+    </section>
+{{- end -}}

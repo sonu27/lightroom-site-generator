@@ -8,19 +8,22 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
-
-	"github.com/rs/zerolog/log"
+	"time"
 
 	"lightroom-site/internal/config"
 	"lightroom-site/internal/fetcher"
 	"lightroom-site/internal/lightroom"
 
+	"github.com/rs/zerolog/log"
 	"golang.org/x/sync/errgroup"
 )
 
 // size can be 640, 1280, 2048
 const size = 1280
+
+const maxPhotosInFeed = 50
 
 type Getter interface {
 	GetImage(catalogID string, assetURL string, w io.Writer) error
@@ -60,8 +63,7 @@ func (g *Generator) Generate(data fetcher.Data) error {
 	// Post-process site data
 	for i, album := range siteData.Albums {
 		// Generate album URL
-		albumData := &siteData.Albums[i]
-		albumData.URL = fmt.Sprintf("%s", FormatAlbumName(album.Name))
+		siteData.Albums[i].URL = fmt.Sprintf("%s", FormatAlbumName(album.Name))
 	}
 
 	// Create output directories
@@ -109,6 +111,7 @@ func (g *Generator) fetchAllData(data fetcher.Data) (SiteData, error) {
 	siteData := SiteData{
 		Title:  g.config.SiteTitle,
 		Albums: []AlbumData{},
+		Photos: []Photo{},
 	}
 
 	// Process each album
@@ -126,10 +129,72 @@ func (g *Generator) fetchAllData(data fetcher.Data) (SiteData, error) {
 		// Only add an album if it has photos
 		if len(albumData.Photos) > 0 {
 			siteData.Albums = append(siteData.Albums, albumData)
+
+			for _, photo := range albumData.Photos {
+				siteData.Photos = append(siteData.Photos, photo)
+			}
 		}
 	}
 
+	g.sortPhotosByDate(siteData.Photos)
+
+	if len(siteData.Photos) > maxPhotosInFeed {
+		siteData.Photos = siteData.Photos[:maxPhotosInFeed]
+	}
+
 	return siteData, nil
+}
+
+// sortPhotosByDate sorts the photos by capture date, with the latest photos first
+func (g *Generator) sortPhotosByDate(photos []Photo) {
+	// Define a helper function to parse the formatted date
+	parseDate := func(date string) time.Time {
+		if date == "" {
+			return time.Time{} // Return zero time for empty dates
+		}
+
+		// Try to parse our formatted date string
+		t, err := time.Parse("January 2, 2006 15:04", date)
+		if err == nil {
+			return t
+		}
+
+		// If that fails, try some fallback formats
+		fallbackFormats := []string{
+			time.RFC3339,
+			"2006-01-02T15:04:05",
+			"2006-01-02",
+		}
+
+		for _, format := range fallbackFormats {
+			if t, err := time.Parse(format, date); err == nil {
+				return t
+			}
+		}
+
+		return time.Time{} // Return zero time if all parsing attempts fail
+	}
+
+	// Sort the photos, with the most recent first
+	sort.Slice(photos, func(i, j int) bool {
+		dateI := parseDate(photos[i].CaptureDate)
+		dateJ := parseDate(photos[j].CaptureDate)
+
+		// If both dates are zero, maintain the original order
+		if dateI.IsZero() && dateJ.IsZero() {
+			return i < j
+		}
+
+		// Photos with no date go to the end
+		if dateI.IsZero() {
+			return false
+		}
+		if dateJ.IsZero() {
+			return true
+		}
+
+		return dateI.After(dateJ)
+	})
 }
 
 func (g *Generator) processAlbum(data fetcher.Data, album fetcher.Album) (AlbumData, error) {

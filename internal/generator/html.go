@@ -83,6 +83,28 @@ func GenerateHTML(outputDir string, siteData SiteData) error {
 		return fmt.Errorf("executing index template: %w", err)
 	}
 
+	// Generate albums.html
+	albumsFile, err := os.Create(filepath.Join(outputDir, "albums.html"))
+	if err != nil {
+		return fmt.Errorf("creating albums.html: %w", err)
+	}
+	defer albumsFile.Close()
+
+	// Add current page info to site data for navigation
+	albumsData := struct {
+		SiteData
+		CurrentPage    string
+		CurrentAlbumID string
+	}{
+		SiteData:       siteData,
+		CurrentPage:    "albums",
+		CurrentAlbumID: "",
+	}
+
+	if err := view.Albums.Execute(albumsFile, albumsData); err != nil {
+		return fmt.Errorf("executing albums template: %w", err)
+	}
+
 	// Generate album pages
 	for _, album := range siteData.Albums {
 		albumFileName := fmt.Sprintf("%s.html", album.URL)
