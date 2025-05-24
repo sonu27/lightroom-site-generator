@@ -44,7 +44,7 @@ func NewClient(hc *http.Client, config Config) *Client {
 	return &Client{
 		hc:      hc,
 		config:  config,
-		limiter: rate.NewLimiter(rate.Limit(75), 5),
+		limiter: rate.NewLimiter(rate.Limit(50), 10),
 	}
 }
 
