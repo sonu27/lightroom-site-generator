@@ -154,7 +154,7 @@ func main() {
 	}
 	client := lightroom.NewClient(hc, lightroomConfig)
 	if err := client.RefreshToken(); err != nil {
-		log.Fatal().Msgf("Error refreshing token: %v", err)
+		log.Fatal().Msgf("Error refreshing token: %v\n\nIf your refresh token is invalid or expired, please run the login command to re-authenticate:\n\n  go run ./cmd/login\n", err)
 	}
 
 	// Create an output file for the fetched data

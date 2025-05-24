@@ -36,6 +36,10 @@ type Client struct {
 	limiter *rate.Limiter
 }
 
+func (c *Client) GetConfig() Config {
+	return c.config
+}
+
 func NewClient(hc *http.Client, config Config) *Client {
 	if config.BaseURL == "" {
 		config.BaseURL = baseURL

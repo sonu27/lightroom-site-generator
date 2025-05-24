@@ -1,6 +1,8 @@
 package lightroom
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -116,6 +118,66 @@ func (c *Client) SaveTokenAfterRefresh() {
 	}
 }
 
+// GenerateRandomState generates a random state string for CSRF protection
+func GenerateRandomState() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return base64.URLEncoding.EncodeToString(b), nil
+}
+
+// GetAuthorizationURL generates the URL for the OAuth2 authorization flow
+func (c *Client) GetAuthorizationURL(redirectURI, state string) string {
+	params := url.Values{}
+	params.Set("client_id", c.config.ClientID)
+	params.Set("redirect_uri", redirectURI)
+	params.Set("response_type", "code")
+	params.Set("scope", defaultScope)
+	params.Set("state", state)
+
+	return fmt.Sprintf("%s?%s", authEndpoint, params.Encode())
+}
+
+// ExchangeCodeForToken exchanges an authorization code for access and refresh tokens
+func (c *Client) ExchangeCodeForToken(code, redirectURI string) error {
+	data := url.Values{}
+	data.Set("grant_type", "authorization_code")
+	data.Set("code", code)
+	data.Set("client_id", c.config.ClientID)
+	data.Set("client_secret", c.config.ClientSecret)
+	data.Set("redirect_uri", redirectURI)
+
+	req, err := http.NewRequest(http.MethodPost, tokenEndpoint, strings.NewReader(data.Encode()))
+	if err != nil {
+		return fmt.Errorf("creating token exchange request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	resp, err := c.hc.Do(req)
+	if err != nil {
+		return fmt.Errorf("executing token exchange request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("token exchange failed with status code: %d, body: %s", resp.StatusCode, body)
+	}
+
+	var tokenResp TokenResponse
+	if err := json.NewDecoder(resp.Body).Decode(&tokenResp); err != nil {
+		return fmt.Errorf("parsing token response: %w", err)
+	}
+
+	c.UpdateClientWithRefreshedToken(tokenResp)
+
+	log.Printf("Successfully obtained new access and refresh tokens. Valid until: %s", c.config.TokenExpiry.Format(time.RFC3339))
+
+	return nil
+}
+
 // RefreshToken gets a new access token using the refresh token
 func (c *Client) RefreshToken() error {
 	if c.config.RefreshToken == "" || c.config.ClientID == "" || c.config.ClientSecret == "" {
@@ -147,7 +209,14 @@ func (c *Client) RefreshToken() error {
 
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("token refresh failed with status code: %d, body: %s", resp.StatusCode, body)
+		errorMsg := fmt.Sprintf("token refresh failed with status code: %d, body: %s", resp.StatusCode, body)
+
+		// Check if it's an access_denied error, which indicates the refresh token is invalid
+		if resp.StatusCode == http.StatusBadRequest && strings.Contains(string(body), "access_denied") {
+			errorMsg += "\n\nYour refresh token appears to be invalid or expired. Please re-authenticate using the OAuth login flow."
+		}
+
+		return fmt.Errorf(errorMsg)
 	}
 
 	// Parse response
