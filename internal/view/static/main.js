@@ -118,8 +118,10 @@ class MasonryGallery {
         // Set container style
         this.container.style.position = 'relative';
 
-        // Layout first to determine positions
-        this.layout();
+        // Use requestAnimationFrame to ensure layout happens after the browser has painted
+        requestAnimationFrame(() => {
+            this.layout();
+        });
 
         // Create an array of image objects with their positions
         const imageElements = [];
@@ -154,9 +156,10 @@ class MasonryGallery {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     const img = entry.target;
-                    // Make sure image is visible
-                    img.style.opacity = '1';
-                    img.closest('.photo-card').classList.add('visible');
+                    img.onload = () => {
+                        img.style.opacity = '1';
+                        img.closest('.photo-card').classList.add('visible');
+                    };
                     observer.unobserve(img);
                 }
             });
@@ -165,16 +168,9 @@ class MasonryGallery {
             threshold: 0.01
         });
 
-        // Load images in top-to-bottom order
-        imageElements.forEach((element, index) => {
-            const { img, item } = element;
-
-            // Make all images visible immediately (fix the current issue)
-            img.style.opacity = '1';
-            item.classList.add('visible');
-
-            // Also observe for optimization
-            observer.observe(img);
+        // Observe all images for lazy loading
+        imageElements.forEach(element => {
+            observer.observe(element.img);
         });
 
         // Recalculate on window resize
@@ -240,8 +236,17 @@ class MasonryGallery {
 
         // Position each item
         this.items.forEach(item => {
+            const img = item.querySelector('img');
+            if (!img) return;
+
             // Set item width
             item.style.width = `${itemWidth}px`;
+
+            // Calculate the image height based on its aspect ratio
+            const width = parseInt(img.getAttribute('width')) || 1;
+            const height = parseInt(img.getAttribute('height')) || 1;
+            const aspectRatio = height / width;
+            const imageHeight = itemWidth * aspectRatio;
 
             // Find the shortest column
             const shortestColumnIndex = this.columnHeights.indexOf(Math.min(...this.columnHeights));
@@ -254,9 +259,8 @@ class MasonryGallery {
             item.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
             // Update column height with this item's height
-            // We need to add a small amount to account for the title and metadata
             const extraHeight = 50; // Approximate height for title + metadata
-            this.columnHeights[shortestColumnIndex] += item.querySelector('.photo-image, .album-image').offsetHeight + extraHeight + this.options.gapSize;
+            this.columnHeights[shortestColumnIndex] += imageHeight + extraHeight + this.options.gapSize;
         });
 
         // Set container height to the height of the tallest column
