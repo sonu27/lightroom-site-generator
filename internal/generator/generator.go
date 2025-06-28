@@ -256,10 +256,8 @@ func (g *Generator) processAsset(albumAsset lightroom.AlbumAsset, albumID string
 		shutterSpeed = fmt.Sprintf("%d/%d s", num, denom)
 	}
 
-	if asset.Payload.XMP.EXIF.FocalLength != [2]int{} {
-		if formatted, err := FormatExifValue(asset.Payload.XMP.EXIF.FocalLength); err == nil {
-			focalLength = fmt.Sprintf("%s mm", formatted)
-		}
+	if asset.Payload.XMP.EXIF.FocalLengthIn35mmFilm != 0 {
+		focalLength = fmt.Sprintf("%d mm", asset.Payload.XMP.EXIF.FocalLengthIn35mmFilm)
 	}
 
 	camera := fmt.Sprintf("%s %s", asset.Payload.XMP.TIFF.Make, asset.Payload.XMP.TIFF.Model)
