@@ -156,10 +156,15 @@ class MasonryGallery {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     const img = entry.target;
-                    img.onload = () => {
+                    if (img.complete && img.naturalHeight !== 0) {
                         img.style.opacity = '1';
                         img.closest('.photo-card').classList.add('visible');
-                    };
+                    } else {
+                        img.onload = () => {
+                            img.style.opacity = '1';
+                            img.closest('.photo-card').classList.add('visible');
+                        };
+                    }
                     observer.unobserve(img);
                 }
             });
