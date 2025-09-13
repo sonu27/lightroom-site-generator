@@ -21,7 +21,7 @@ import (
 )
 
 // size can be 640, 1280, 2048
-const size = 1280
+const size = 2048
 
 const maxPhotosInFeed = 50
 

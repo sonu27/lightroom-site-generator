@@ -28,8 +28,8 @@ const (
 	EnvClientID     = "LIGHTROOM_CLIENT_ID"
 	EnvClientSecret = "LIGHTROOM_CLIENT_SECRET"
 
-	callbackPort = 8080
-	callbackPath = "/oauth/callback"
+	callbackPort = 3000
+	callbackPath = "/admin/sync/oauth/callback"
 )
 
 // getEnv returns the environment variable value or the provided default

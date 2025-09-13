@@ -1,0 +1,37 @@
+{
+    "name": "lightroom-site-sync",
+    "version": "1.0.0",
+    "description": "Sync lightroom site data to Supabase",
+    "main": "dist/cmd/sync/main.js",
+    "bin": {
+        "sync": "dist/cmd/sync/main.js"
+    },
+    "scripts": {
+        "build": "tsc",
+        "build:watch": "tsc --watch",
+        "sync": "tsx cmd/sync/main.ts",
+        "dev": "tsx cmd/sync/main.ts",
+        "clean": "rm -rf dist"
+    },
+    "keywords": [
+        "lightroom",
+        "supabase",
+        "photography",
+        "sync"
+    ],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {
+        "@google-cloud/storage": "^7.13.0",
+        "@supabase/supabase-js": "^2.45.4",
+        "dotenv": "^16.4.5"
+    },
+    "devDependencies": {
+        "@types/node": "^22.9.0",
+        "tsx": "^4.19.2",
+        "typescript": "^5.6.3"
+    },
+    "engines": {
+        "node": ">=18.0.0"
+    }
+}
